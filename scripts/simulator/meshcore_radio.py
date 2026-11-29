@@ -4,14 +4,16 @@ The radio is described by a JSON file (see devices/meshcore-*.json): advertiseme
 contacts, channels and an inbox of queued messages. `attach(sim)` advertises it and answers each
 frame the app writes to the Nordic UART RX characteristic with notifications on TX, so the app's
 real Kable/MeshCoreClient code runs the whole handshake, contact and channel sync, and messaging.
+The Bluetooth side is android_simulator's GattPeripheral; this file is only the protocol.
 
 Every frame the radio receives is kept in `radio.received` (decoded command name + hex) so tests
 can assert on what the app actually sent.
 """
 import json
 import struct
-import threading
 import time
+
+from android_simulator import Characteristic, GattPeripheral
 
 SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
 RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"  # app -> radio (write)
@@ -47,9 +49,7 @@ class MeshCoreRadio:
         self.inbox = list(spec.get("inbox", []))
         self.channels = {c["index"]: c for c in spec.get("channels", [])}
         self.self_info = dict(spec["self"])
-        self.sim = None
-        self.device = None  # control-channel device name, for --pair runs
-        self._lock = threading.Lock()
+        self.peripheral = None
         self.ack = 0x1000
 
     @classmethod
@@ -58,40 +58,23 @@ class MeshCoreRadio:
             return cls(json.load(f))
 
     # -- simulator wiring ------------------------------------------------------------------
-    def advertise_args(self):
-        return {
-            "op": "advertise", "address": self.address, "name": self.spec["name"],
-            "rssi": self.spec.get("rssi", -60), "serviceUuids": [SERVICE], "connectable": True,
-            "gatt": {"services": [{"uuid": SERVICE, "characteristics": [
-                {"uuid": RX, "properties": ["write", "writeNoResponse"]},
-                {"uuid": TX, "properties": ["notify"]}]}]},
-        }
-
     def attach(self, sim, device=None):
-        self.sim, self.device = sim, device
-        sim.on_event(self._on_event)
-        self._bt(**self.advertise_args())
+        """Advertises the radio to [sim] (a paired run's [device]) and answers the app's frames."""
+        self.peripheral = GattPeripheral(
+            sim,
+            self.address,
+            self.spec["name"],
+            rssi=self.spec.get("rssi", -60),
+            services={SERVICE: [Characteristic(RX, "write", "writeNoResponse"),
+                                Characteristic(TX, "notify")]},
+            device=device,
+        )
+        self.peripheral.on_write(RX, self._handle, reply_on=TX)
+        self.peripheral.advertise()
         return self
 
-    def _bt(self, **kw):
-        if self.device:
-            kw["device"] = self.device
-        return self.sim.cmd("bluetooth", **kw)
-
-    def _on_event(self, e):
-        if e.get("event") != "gatt" or e.get("address", "").upper() != self.address.upper():
-            return
-        if self.device and e.get("device") not in (None, self.device):
-            return
-        if e.get("op") == "write" and (e.get("uuid") or "").lower() == RX and e.get("value"):
-            frame = bytes.fromhex(e["value"])
-            # Answer off the reader thread: the reply is a control command whose reply that
-            # thread must read.
-            threading.Thread(target=self._handle, args=(frame,), daemon=True).start()
-
     def notify(self, frame: bytes):
-        r = self._bt(op="notify", address=self.address, characteristic=TX, value=frame.hex())
-        return r
+        return self.peripheral.notify(TX, frame)
 
     def push_message(self, msg):
         """Queue a message and tell the app (MessagesWaiting push), as a radio does on receive."""
@@ -100,18 +83,9 @@ class MeshCoreRadio:
 
     # -- protocol --------------------------------------------------------------------------
     def _handle(self, frame):
-        with self._lock:
-            code = frame[0]
-            name = CMD.get(code, f"0x{code:02x}")
-            self.received.append((name, frame.hex()))
-            for reply in self.reply(code, frame[1:]):
-                # A notify before the app has subscribed is dropped by the simulator, as a
-                # radio's would be; retry briefly so the handshake does not race the CCCD write.
-                for _ in range(20):
-                    r = self.notify(reply)
-                    if r.get("delivered"):
-                        break
-                    time.sleep(0.1)
+        code = frame[0]
+        self.received.append((CMD.get(code, f"0x{code:02x}"), frame.hex()))
+        return list(self.reply(code, frame[1:]))
 
     def reply(self, code, body):
         s = self.self_info
