@@ -10,7 +10,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from simdrive import Simulator, SimError  # noqa: E402
+from android_simulator import Simulator, SimulatorError as SimError  # noqa: E402
 from meshcore_radio import MeshCoreRadio  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,7 +43,7 @@ def check(name, cond, detail=""):
 extra = ["--launcher"]
 if args.pair:
     extra += ["--pair", args.pair, "--fingerprint", "google/sim/sim:15/AP/1:user/release-keys"]
-sim = Simulator([args.apk], extra=extra, log_path=f"{args.out}/sim.log", verbose=args.v)
+sim = Simulator([args.apk], args=extra, log=f"{args.out}/sim.log", verbose=args.v)
 radio = MeshCoreRadio.load(args.device)
 n = 0
 
@@ -70,13 +70,13 @@ try:
         shot("permission-gate")
         mark = sim.mark()
         sim.cmd("tap", text="Grant permission")
-        ev = sim.wait_event(lambda e: e["event"] == "permissions" and e.get("state") == "answered",
+        ev = sim.wait_event("permissions", state="answered",
                             since=mark, timeout=20)
         check("BLE permission request answered", ev.get("granted"), ev)
         print("permissions requested:", ev.get("granted"), "denied:", ev.get("denied"))
         sim.cmd("wait", until="still", ms=3000)
     try:
-        sim.wait_text(radio.spec["name"], timeout=30)
+        sim.wait_for(radio.spec["name"], timeout=30)
         check("scan lists the advertised radio", True)
     except SimError as e:
         check("scan lists the advertised radio", False, e)
@@ -87,7 +87,7 @@ try:
     # 2. Pick it: GATT connect, MTU, CCCD, AppStart handshake answered by the fake radio.
     sim.cmd("tap", text="Connect")
     try:
-        sim.wait_text(radio.self_info["name"], timeout=40)
+        sim.wait_for(radio.self_info["name"], timeout=40)
         check("handshake reached the device screen (SelfInfo name shown)", True)
     except SimError as e:
         check("handshake reached the device screen (SelfInfo name shown)", False, e)

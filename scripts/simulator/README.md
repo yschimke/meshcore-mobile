@@ -14,17 +14,21 @@ app (Kable) ◀─notify 6e400003────── simulator ◀─"bluetooth n
 | File | What it is |
 | --- | --- |
 | `devices/*.json` | Reusable device definitions: advertisement (address, name, RSSI), `self` info (name, key, radio params), battery, contacts (with room/repeater passwords), channels, and an `inbox` of queued messages. |
-| `meshcore_radio.py` | Plays one device. It advertises the Nordic UART service, answers each frame the app writes (AppStart → SelfInfo, contacts, channels, SyncNextMessage, Sent + SendConfirmed, login…), records every frame in `radio.received`, and can `push_message()` at any time. |
-| `simdrive.py` | A small Python client for the simulator's `--control stdio` JSON-lines channel. It sends commands, waits for events, and handlers can answer on the fly. |
+| `meshcore_radio.py` | The radio's protocol: it answers each frame the app writes (AppStart → SelfInfo, contacts, channels, SyncNextMessage, Sent + SendConfirmed, login…), records every frame in `radio.received`, and can `push_message()` at any time. The Bluetooth side (advertising the Nordic UART service, write dispatch, notifications) is the simulator client's `GattPeripheral`. |
 | `pair_companion_test.py` | The end-to-end test. It writes screenshots and `report.json` (checks, findings, every frame the app sent, the events). With `--pair`, it also checks that the watch reaches the phone over the Data Layer. |
 
 ## Run
 
+The scripts use the simulator's Python client,
+[`android_simulator`](https://github.com/yschimke/android-simulator/tree/main/clients/python)
+(standard library only):
+
 ```bash
+pip install "git+https://github.com/yschimke/android-simulator#subdirectory=clients/python"
 ./gradlew :app:assembleDebug :wear:assembleDebug
 export ANDROID_HOME=...                      # an SDK with a platforms/android-3x android.jar
 export COMPOSE_PREVIEW_SIMULATOR_JAVA=...    # a JDK 21+
-export SIM_CLI=/path/to/android-simulator    # optional; default `compose-preview android-simulator`
+export SIM_CLI=/path/to/android-simulator    # optional; else android-simulator on the PATH, else compose-preview
 python3 scripts/simulator/pair_companion_test.py app/build/outputs/apk/debug/app-debug.apk
 # with the watch app paired over the simulated Data Layer:
 python3 scripts/simulator/pair_companion_test.py app/build/outputs/apk/debug/app-debug.apk \
@@ -41,7 +45,7 @@ contacts for scrolling, wrong room passwords, and so on. For behaviour, drive th
 Python:
 
 ```python
-radio = MeshCoreRadio.load("devices/meshcore-companion.json").attach(sim)
+radio = MeshCoreRadio.load("devices/meshcore-companion.json").attach(sim)   # a GattPeripheral underneath
 radio.push_message({"type": "channel", "channel": 0, "text": "hello"})   # arrives now
 sim.cmd("bluetooth", op="disconnect", address=radio.address)             # link drops
 sim.cmd("bluetooth", op="remove", address=radio.address)                 # out of range
