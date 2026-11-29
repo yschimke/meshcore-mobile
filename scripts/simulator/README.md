@@ -15,6 +15,7 @@ app (Kable) ◀─notify 6e400003────── simulator ◀─"bluetooth n
 | --- | --- |
 | `devices/*.json` | Reusable device definitions: advertisement (address, name, RSSI), `self` info (name, key, radio params), battery, contacts (with room/repeater passwords), channels, and an `inbox` of queued messages. |
 | `meshcore_radio.py` | The radio's protocol: it answers each frame the app writes (AppStart → SelfInfo, contacts, channels, SyncNextMessage, Sent + SendConfirmed, login…), records every frame in `radio.received`, and can `push_message()` at any time. The Bluetooth side (advertising the Nordic UART service, write dispatch, notifications) is the simulator client's `GattPeripheral`. |
+| `fixtures/companion.yaml` | A device fixture that runs `meshcore_radio.py` as a simulator **peer**, so any run of the app has the radio in range without a test playing it. |
 | `pair_companion_test.py` | The end-to-end test. It writes screenshots and `report.json` (checks, findings, every frame the app sent, the events). With `--pair`, it also checks that the watch reaches the phone over the Data Layer. |
 
 ## Run
@@ -37,6 +38,22 @@ python3 scripts/simulator/pair_companion_test.py app/build/outputs/apk/debug/app
 
 It needs a simulator that declares the Bluetooth LE system feature. Without it, Kable fails
 to connect with "Bluetooth not supported", though the scan works.
+
+## A manual run with the radio in range
+
+`meshcore_radio.py` also runs as a simulator
+[peer](https://github.com/yschimke/android-simulator/blob/main/docs/SIMULATOR.md#peers): the
+simulator starts it, sends it the radio's GATT events and runs the notifications it answers with.
+The fixture starts it, so the app pairs with the radio in a run nobody scripts:
+
+```bash
+android-simulator app/build/outputs/apk/debug/app-debug.apk --state scripts/simulator/fixtures/companion.yaml
+```
+
+Tap **BLE**, then **Connect** on MeshCore-SIM1: the handshake reaches SimNode, and its contacts,
+room, repeater and queued message sync. The peer imports `android_simulator`, so install it (above)
+or put the simulator's `clients/python` on `PYTHONPATH`. A test can use the same fixture with
+`Simulator(..., state=["scripts/simulator/fixtures/companion.yaml"])` and only drive the UI.
 
 ## Writing another scenario
 
