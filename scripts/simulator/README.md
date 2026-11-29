@@ -44,10 +44,10 @@ to connect with "Bluetooth not supported", though the scan works.
 `.github/workflows/simulator.yml` runs `pair_companion_test.py` on pull requests that touch the
 app, its libraries, the build or these scripts, and uploads `build/simulator/` (screenshots,
 `report.json`, the simulator's log) as the `simulator-report` artifact. The simulator comes from
-`.github/actions/android-simulator`: the CLI built from the `ANDROID_SIMULATOR_REF` commit of
-android-simulator (cached by it) and the Python client from the same commit. Bump the ref to pick
-up simulator fixes. The v0.5.0 release is too old for this test: on it, the background message
-posts no notification.
+`.github/actions/android-simulator`: the `ANDROID_SIMULATOR_VERSION` release of android-simulator
+(its `.tar.gz`, cached by version) and the Python client from the same release tag. Bump the
+version to pick up simulator fixes. It needs 0.6.0 or later: 0.5.0 has no Python client, and its
+background message posts no notification.
 
 ## A manual run with the radio in range
 

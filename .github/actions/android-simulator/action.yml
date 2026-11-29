@@ -1,15 +1,14 @@
 name: 'Install android-simulator'
 description: >
-  The android-simulator CLI and its Python client (android_simulator), both from one commit of
-  yschimke/android-simulator. The CLI is built from source and cached by that commit, so only a
-  ref bump builds it. Sets SIM_CLI and COMPOSE_PREVIEW_SIMULATOR_JAVA for the tests. Needs
-  ANDROID_HOME (the simulator's android.jar) and a JDK 21 as JAVA_HOME.
+  The android-simulator CLI from a GitHub release of yschimke/android-simulator (its .tar.gz, cached
+  by version), and its Python client (android_simulator) from the same release tag. Sets SIM_CLI
+  and COMPOSE_PREVIEW_SIMULATOR_JAVA for the tests. Needs ANDROID_HOME (the simulator's
+  android.jar) and a JDK 21 as JAVA_HOME.
 inputs:
-  ref:
+  version:
     description: >
-      The yschimke/android-simulator commit to install. A built release (the .deb or .tar.gz on
-      its GitHub releases) can replace the source build once one has peers, USB and RFCOMM, and
-      the launcher fix (#98): v0.5.0 predates them.
+      The android-simulator release to install, without the `v` (e.g. 0.6.0). It needs the Python
+      client, `--state` fixtures and peers, which 0.6.0 is the first to have.
     required: true
 runs:
   using: 'composite'
@@ -26,29 +25,29 @@ runs:
       uses: actions/cache@v6.1.0
       with:
         path: ${{ runner.temp }}/android-simulator-cli
-        key: android-simulator-cli-${{ runner.os }}-${{ inputs.ref }}
+        key: android-simulator-release-${{ runner.os }}-${{ inputs.version }}
 
-    - name: Build the android-simulator CLI
+    - name: Download the android-simulator release
       if: steps.cli-cache.outputs.cache-hit != 'true'
       shell: bash
       env:
-        REF: ${{ inputs.ref }}
+        VERSION: ${{ inputs.version }}
       run: |
         set -euo pipefail
-        src="$RUNNER_TEMP/android-simulator-src"
-        git init -q "$src"
-        git -C "$src" fetch -q --depth 1 https://github.com/yschimke/android-simulator "$REF"
-        git -C "$src" checkout -q FETCH_HEAD
-        # Its Gradle daemon asks for JDK 17, which the runner image carries.
-        (cd "$src" && JAVA_HOME="${JAVA_HOME_17_X64:?}" ./gradlew --no-configuration-cache :simulator-cli:installDist)
-        rm -rf "$RUNNER_TEMP/android-simulator-cli"
-        cp -a "$src/simulator/cli/build/install/android-simulator" "$RUNNER_TEMP/android-simulator-cli"
+        url="https://github.com/yschimke/android-simulator/releases/download/v${VERSION}/android-simulator-${VERSION}.tar.gz"
+        curl -fsSL --retry 4 --retry-all-errors -o "$RUNNER_TEMP/android-simulator.tar.gz" "$url"
+        rm -rf "$RUNNER_TEMP/android-simulator-cli" "$RUNNER_TEMP/android-simulator-unpack"
+        mkdir -p "$RUNNER_TEMP/android-simulator-unpack"
+        tar -xzf "$RUNNER_TEMP/android-simulator.tar.gz" -C "$RUNNER_TEMP/android-simulator-unpack"
+        mv "$RUNNER_TEMP/android-simulator-unpack/android-simulator-${VERSION}" "$RUNNER_TEMP/android-simulator-cli"
+        rm -f "$RUNNER_TEMP/android-simulator.tar.gz"
+        test -x "$RUNNER_TEMP/android-simulator-cli/bin/android-simulator"
 
     - name: Install the Python client
       shell: bash
       env:
-        REF: ${{ inputs.ref }}
-      run: python3 -m pip install --quiet "git+https://github.com/yschimke/android-simulator@${REF}#subdirectory=clients/python"
+        VERSION: ${{ inputs.version }}
+      run: python3 -m pip install --quiet "git+https://github.com/yschimke/android-simulator@v${VERSION}#subdirectory=clients/python"
 
     # Robolectric's runtime jars and native runtime, downloaded on the first launch.
     - uses: actions/cache@v6.1.0
@@ -56,7 +55,7 @@ runs:
         path: |
           ~/.cache/composeai/robolectric-deps
           ~/.cache/composeai/robolectric-native
-        key: android-simulator-runtime-${{ runner.os }}-${{ inputs.ref }}
+        key: android-simulator-runtime-${{ runner.os }}-${{ inputs.version }}
         restore-keys: android-simulator-runtime-${{ runner.os }}-
 
     - name: Point the tests at the simulator
