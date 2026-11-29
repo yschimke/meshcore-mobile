@@ -1,0 +1,11 @@
+# A MeshCore companion radio in range, played by meshcore_radio.py as a simulator peer.
+#   android-simulator app-debug.apk --state scripts/simulator/fixtures/companion.yaml
+# The peer imports android_simulator: install it, or put the simulator's clients/python on
+# PYTHONPATH.
+name: companion radio in range
+permissions: { policy: grant }
+peer:
+  - name: radio
+    dir: ..
+    command: [python3, meshcore_radio.py, devices/meshcore-companion.json]
+    addresses: ["C0:FF:EE:12:34:56"]

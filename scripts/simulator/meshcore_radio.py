@@ -172,3 +172,18 @@ class MeshCoreRadio:
             yield bytes([0x85 if ok else 0x86, 0]) + bytes.fromhex(key)[:6]
         else:  # SetDeviceTime, adverts, radio params, reboot...: acknowledge
             yield bytes([0x00])
+
+
+if __name__ == "__main__":
+    # As a peer: the simulator starts this from a fixture (fixtures/companion.yaml), sends it the
+    # radio's GATT events on stdin and runs the commands it writes on stdout, so a manual run or
+    # any test pairs with the radio without playing it.
+    import sys
+
+    from android_simulator import Simulator
+
+    radio = MeshCoreRadio.load(sys.argv[1] if len(sys.argv) > 1 else "devices/meshcore-companion.json")
+    sim = Simulator.peer()
+    radio.attach(sim)
+    print(f"{radio.spec['name']} ({radio.address}) is advertising")
+    sim.serve()
