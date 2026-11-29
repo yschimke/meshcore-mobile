@@ -42,12 +42,13 @@ to connect with "Bluetooth not supported", though the scan works.
 ### In CI
 
 `.github/workflows/simulator.yml` runs `pair_companion_test.py` on pull requests that touch the
-app, its libraries, the build or these scripts, and uploads `build/simulator/` (screenshots,
-`report.json`, the simulator's log) as the `simulator-report` artifact. The simulator comes from
-`.github/actions/android-simulator`: the `ANDROID_SIMULATOR_VERSION` release of android-simulator
-(its `.tar.gz`, cached by version) and the Python client from the same release tag. Bump the
-version to pick up simulator fixes. It needs 0.6.0 or later: 0.5.0 has no Python client, and its
-background message posts no notification.
+app, its libraries, the build or these scripts, through android-simulator's
+[reusable workflow](https://github.com/yschimke/android-simulator/blob/main/docs/TESTING.md#in-ci-the-reusable-workflow)
+(`simulator-tests.yml`). It installs the `version` release of android-simulator (its `.tar.gz`,
+cached by version) and the Python client from the same release tag, and uploads `build/simulator/`
+(screenshots, `report.json`, the simulator's log) and the simulator's artifacts as the
+`simulator-report` artifact. Bump the workflow's `@v…` ref and its `version` together to pick up
+simulator fixes. It needs 0.7.0 or later, the first release with the reusable workflow.
 
 ## A manual run with the radio in range
 
