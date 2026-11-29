@@ -30,17 +30,35 @@ android {
     version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 1 }
   }
   defaultConfig {
-    applicationId = "ee.schimke.meshcore.wear"
+    // The phone's applicationId: the Wearable Data Layer only delivers messages (the watch's
+    // gRPC channel to MeshcoreWearDataService) between apps with the same package and signing
+    // key on each node, so a different id leaves the watch "Phone not reachable".
+    applicationId = "ee.schimke.meshed"
     minSdk = libs.versions.android.minSdk.get().toInt()
     targetSdk = libs.versions.android.targetSdk.get().toInt()
     versionCode = 1
     versionName = "0.1"
+  }
+  // Signed with the phone's key, for the same reason.
+  val releaseKeystorePath = System.getenv("MESHCORE_KEYSTORE_PATH")
+  signingConfigs {
+    if (releaseKeystorePath != null) {
+      create("release") {
+        storeFile = file(releaseKeystorePath)
+        storePassword = System.getenv("MESHCORE_KEYSTORE_PASSWORD")
+        keyAlias = System.getenv("MESHCORE_KEY_ALIAS")
+        keyPassword = System.getenv("MESHCORE_KEY_PASSWORD")
+      }
+    }
   }
   buildTypes {
     getByName("release") {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      if (releaseKeystorePath != null) {
+        signingConfig = signingConfigs.getByName("release")
+      }
     }
   }
   testOptions.unitTests { isIncludeAndroidResources = true }

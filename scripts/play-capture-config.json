@@ -1,7 +1,7 @@
 {
   "graphics": "app/src/main/play/listings/en-GB/graphics",
   "package": "ee.schimke.meshed",
-  "wearPackage": "ee.schimke.meshcore.wear",
+  "wearPackage": "ee.schimke.meshed",
   "slots": {
     "phone-screenshots": 2,
     "seven-inch-screenshots": 2,
