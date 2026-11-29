@@ -21,7 +21,6 @@ import ee.schimke.meshcore.components.ui.DeviceBody
 import ee.schimke.meshcore.components.ui.LastMessageInfo
 import ee.schimke.meshcore.core.model.ChannelInfo
 import ee.schimke.meshcore.core.model.Contact
-import ee.schimke.meshcore.core.model.MeshEvent
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -217,14 +216,8 @@ private fun ConnectedDevice(
     runCatching { client.syncMessages() }
   }
 
-  // Handle MessagesWaiting immediately to trigger sync.
-  LaunchedEffect(client) {
-    client.events.collect { ev ->
-      if (ev is MeshEvent.MessagesWaiting) {
-        scope.launch { runCatching { client.syncMessages() } }
-      }
-    }
-  }
+  // MessagesWaiting is drained by the connection (AndroidConnectionSideEffects), so it is
+  // handled with or without this screen.
 
   DeviceBody(
     self = self,

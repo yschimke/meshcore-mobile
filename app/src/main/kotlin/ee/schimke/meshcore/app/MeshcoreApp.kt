@@ -25,6 +25,8 @@ class MeshcoreApp : Application(), AppGraphHolder, MetroApplication, Configurati
   override fun onCreate() {
     super.onCreate()
     DebugBridge.instance?.onAppReady()
+    // Created first, so it sees every activity start: it notifies only when none is started.
+    appGraph.messageNotifier
     WidgetStateBridge.start(this, appGraph.manager)
 
     // Reconnect to the favorite device on startup, in a cancellable

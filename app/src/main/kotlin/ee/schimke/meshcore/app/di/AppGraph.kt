@@ -14,6 +14,7 @@ import dev.zacsweers.metrox.android.MetroAppComponentProviders
 import ee.schimke.meshcore.app.connection.AndroidConnectionSideEffects
 import ee.schimke.meshcore.app.connection.AppConnectionController
 import ee.schimke.meshcore.app.connection.ConnectionSideEffects
+import ee.schimke.meshcore.app.service.MessageNotifier
 import ee.schimke.meshcore.app.ui.theme.ThemePreferences
 import ee.schimke.meshcore.core.manager.MeshCoreManager
 import ee.schimke.meshcore.data.MeshcoreDatabase
@@ -59,6 +60,8 @@ interface AppGraph : MetroAppComponentProviders {
 
   val connectionController: AppConnectionController
 
+  val messageNotifier: MessageNotifier
+
   /** Tear down app-scoped coroutines. */
   fun close() {
     applicationScope.cancel()
@@ -99,16 +102,22 @@ interface AppGraph : MetroAppComponentProviders {
 
   @Provides
   @SingleIn(AppScope::class)
+  fun provideMessageNotifier(context: Context): MessageNotifier = MessageNotifier(context)
+
+  @Provides
+  @SingleIn(AppScope::class)
   fun provideConnectionSideEffects(
     context: Context,
     repository: MeshcoreRepository,
     scope: CoroutineScope,
+    notifier: MessageNotifier,
     controller: () -> AppConnectionController,
   ): ConnectionSideEffects =
     AndroidConnectionSideEffects(
       appContext = context,
       repository = repository,
       scope = scope,
+      notifier = notifier,
       onWarning = { controller().addWarning(it) },
     )
 
