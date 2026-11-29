@@ -25,9 +25,9 @@ permissions:
   contents: read
 
 env:
-  # The yschimke/android-simulator commit for the CLI and the Python client. Bump it to pick up
-  # simulator fixes; the first run after a bump builds the CLI (cached after that).
-  ANDROID_SIMULATOR_REF: 2ff7cc7119affa301bb8b03124161948de3691a5
+  # The yschimke/android-simulator release for the CLI and the Python client. Bump it to pick up
+  # simulator fixes; the first run after a bump downloads the release (cached after that).
+  ANDROID_SIMULATOR_VERSION: 0.6.0
 
 jobs:
   pair-companion:
@@ -52,7 +52,7 @@ jobs:
           python-version: '3.13'
       - uses: ./.github/actions/android-simulator
         with:
-          ref: ${{ env.ANDROID_SIMULATOR_REF }}
+          version: ${{ env.ANDROID_SIMULATOR_VERSION }}
 
       - name: Pair with the companion radio
         run: >-
