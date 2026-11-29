@@ -16,7 +16,7 @@ app (Kable) ◀─notify 6e400003────── simulator ◀─"bluetooth n
 | `devices/*.json` | Reusable device definitions: advertisement (address, name, RSSI), `self` info (name, key, radio params), battery, contacts (with room/repeater passwords), channels, and an `inbox` of queued messages. |
 | `meshcore_radio.py` | Plays one device. It advertises the Nordic UART service, answers each frame the app writes (AppStart → SelfInfo, contacts, channels, SyncNextMessage, Sent + SendConfirmed, login…), records every frame in `radio.received`, and can `push_message()` at any time. |
 | `simdrive.py` | A small Python client for the simulator's `--control stdio` JSON-lines channel. It sends commands, waits for events, and handlers can answer on the fly. |
-| `pair_companion_test.py` | The end-to-end test. It writes screenshots and `report.json` (checks, findings, every frame the app sent, the events). |
+| `pair_companion_test.py` | The end-to-end test. It writes screenshots and `report.json` (checks, findings, every frame the app sent, the events). With `--pair`, it also checks that the watch reaches the phone over the Data Layer. |
 
 ## Run
 

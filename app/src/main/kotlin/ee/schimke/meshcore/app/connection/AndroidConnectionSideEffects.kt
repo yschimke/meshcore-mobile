@@ -4,8 +4,10 @@ import android.content.Context
 import android.util.Log
 import ee.schimke.meshcore.app.ble.DevicePresenceManager
 import ee.schimke.meshcore.app.service.MeshcoreConnectionService
+import ee.schimke.meshcore.app.service.MessageNotifier
 import ee.schimke.meshcore.app.widget.PeriodicRefreshWorker
 import ee.schimke.meshcore.core.client.MeshCoreClient
+import ee.schimke.meshcore.core.model.MeshEvent
 import ee.schimke.meshcore.data.repository.MeshcoreRepository
 import ee.schimke.meshcore.data.repository.SavedDevice
 import ee.schimke.meshcore.data.repository.SavedTransport
@@ -16,6 +18,7 @@ import ee.schimke.meshcore.data.repository.toSelfInfo
 import ee.schimke.meshcore.data.sync.MessagePersister
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -31,11 +34,14 @@ class AndroidConnectionSideEffects(
   private val appContext: Context,
   private val repository: MeshcoreRepository,
   private val scope: CoroutineScope,
+  private val notifier: MessageNotifier? = null,
   private val onWarning: (String) -> Unit = {},
 ) : ConnectionSideEffects {
 
   @Volatile private var persisterJob: Job? = null
   @Volatile private var fetchJob: Job? = null
+  @Volatile private var syncJob: Job? = null
+  @Volatile private var notifierJob: Job? = null
 
   override suspend fun onConnected(
     deviceId: String,
@@ -91,6 +97,27 @@ class AndroidConnectionSideEffects(
         )
       persister.collect(client.events)
     }
+    // Drain the radio's queue whenever it says messages are waiting, for as long as the
+    // connection lasts: with the UI gone (backgrounded, or only the service running) nothing
+    // else would, and the messages would sit on the radio unseen. Draining is serialized.
+    syncJob?.cancel()
+    syncJob = scope.launch {
+      // Conflated: a signal during a drain queues exactly one more drain.
+      val wake = Channel<Unit>(Channel.CONFLATED)
+      launch {
+        for (signal in wake) {
+          try {
+            client.syncMessages()
+          } catch (t: Throwable) {
+            currentCoroutineContext().ensureActive()
+            Log.w(TAG, "syncMessages after MessagesWaiting failed", t)
+          }
+        }
+      }
+      client.events.collect { event -> if (event is MeshEvent.MessagesWaiting) wake.trySend(Unit) }
+    }
+    notifierJob?.cancel()
+    notifierJob = notifier?.let { n -> scope.launch { n.collect(client) } }
     // Fetch fresh data and persist to Room.
     fetchJob?.cancel()
     fetchJob = scope.launch { fetchAndPersist(deviceId, client) }
@@ -101,6 +128,10 @@ class AndroidConnectionSideEffects(
     persisterJob = null
     fetchJob?.cancel()
     fetchJob = null
+    syncJob?.cancel()
+    syncJob = null
+    notifierJob?.cancel()
+    notifierJob = null
     MeshcoreConnectionService.stop(appContext)
   }
 
