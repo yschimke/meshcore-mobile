@@ -26,6 +26,6 @@ jobs:
           python-version: '3.15.2'
       # Wheels only: a Python that Pillow has no wheel for fails here with
       # "No matching distribution" instead of a long, failing source build.
-      - run: python3 -m pip install --only-binary=:all: -r scripts/play-captures-requirements.txt
+      - run: 'python3 -m pip install --only-binary=:all: -r scripts/play-captures-requirements.txt'
       - name: Verify real captures without regenerating previews
         run: python3 scripts/play-captures.py check
