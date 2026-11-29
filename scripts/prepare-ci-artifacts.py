@@ -9,7 +9,36 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.request
+
+# Maven Central and the GitHub API both rate-limit shared CI runners (HTTP 429)
+# and occasionally return 5xx. Retry those, honouring Retry-After when sent.
+RETRY_STATUSES = {429, 500, 502, 503, 504}
+ATTEMPTS = 5
+MAX_DELAY = 60
+
+
+def urlopen(request_or_url):
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            return urllib.request.urlopen(request_or_url, timeout=60)
+        except urllib.error.HTTPError as error:
+            if error.code not in RETRY_STATUSES or attempt == ATTEMPTS:
+                raise
+            retry_after = error.headers.get("Retry-After", "")
+            delay = int(retry_after) if retry_after.isdigit() else 2 ** attempt
+            reason = f"HTTP {error.code}"
+        except urllib.error.URLError as error:
+            if attempt == ATTEMPTS:
+                raise
+            delay = 2 ** attempt
+            reason = str(error.reason)
+        delay = min(delay, MAX_DELAY)
+        url = getattr(request_or_url, "full_url", request_or_url)
+        print(f"{url}: {reason}; retrying in {delay}s ({attempt}/{ATTEMPTS})", file=sys.stderr)
+        time.sleep(delay)
 
 
 def request(url, accept="application/vnd.github+json"):
@@ -17,7 +46,7 @@ def request(url, accept="application/vnd.github+json"):
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if token:
         headers["Authorization"] = "Bearer " + token
-    return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60)
+    return urlopen(urllib.request.Request(url, headers=headers))
 
 
 def download(repo, tag, filename, destination):
@@ -49,7 +78,7 @@ def prepare_maven(temporary):
     directory = repository / f"org/jetbrains/kotlin/kotlin-compiler-embeddable/{version}"
     download("JetBrains/kotlin", f"v{version}", name + ".jar", directory / (name + ".jar"))
     pom_url = f"https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-embeddable/{version}/{name}.pom"
-    with urllib.request.urlopen(pom_url, timeout=60) as source:
+    with urlopen(pom_url) as source:
         (directory / (name + ".pom")).write_bytes(source.read())
     init = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")) / "init.d/meshcore-ci-artifacts.init.gradle"
     init.parent.mkdir(parents=True, exist_ok=True)
