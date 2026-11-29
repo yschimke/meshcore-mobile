@@ -1,0 +1,73 @@
+name: Simulator
+
+# The debug app in android-simulator (Robolectric on the JVM, no emulator or KVM), paired with the
+# fake companion radio in scripts/simulator: scan, connect, sync, chat, a background notification
+# and process death. See scripts/simulator/README.md.
+
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'meshcore-*/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'scripts/simulator/**'
+      - '.github/actions/android-simulator/**'
+      - '.github/workflows/simulator.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: simulator-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The yschimke/android-simulator commit for the CLI and the Python client. Bump it to pick up
+  # simulator fixes; the first run after a bump builds the CLI (cached after that).
+  ANDROID_SIMULATOR_REF: 2ff7cc7119affa301bb8b03124161948de3691a5
+
+jobs:
+  pair-companion:
+    name: Pair a companion radio
+    # Release-please guard: see ci.yml.
+    if: ${{ !(startsWith(github.head_ref || github.ref_name, 'release-please--') && (github.event.pull_request.user.login || github.actor) == 'github-actions[bot]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BUILDFETCH_GRADLE_REMOTE_CACHE_TOKEN: ${{ secrets.BUILDFETCH_GRADLE_REMOTE_CACHE_TOKEN }}
+      ON_CI: false
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          cache-read-only: true
+
+      - run: ./gradlew :app:assembleDebug --stacktrace
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: ./.github/actions/android-simulator
+        with:
+          ref: ${{ env.ANDROID_SIMULATOR_REF }}
+
+      - name: Pair with the companion radio
+        run: >-
+          python3 scripts/simulator/pair_companion_test.py
+          app/build/outputs/apk/debug/app-debug.apk
+          --out build/simulator/pair-companion
+
+      # TODO(android-simulator T5): add the common checks once `android-simulator check` is
+      # released, writing JUnit XML and screenshots next to the scenario's report:
+      #   "$SIM_CLI" check app/build/outputs/apk/debug/app-debug.apk --out build/simulator/check
+
+      - name: Upload the simulator report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: simulator-report
+          path: build/simulator/
+          if-no-files-found: ignore
