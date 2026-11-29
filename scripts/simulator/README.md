@@ -39,6 +39,16 @@ python3 scripts/simulator/pair_companion_test.py app/build/outputs/apk/debug/app
 It needs a simulator that declares the Bluetooth LE system feature. Without it, Kable fails
 to connect with "Bluetooth not supported", though the scan works.
 
+### In CI
+
+`.github/workflows/simulator.yml` runs `pair_companion_test.py` on pull requests that touch the
+app, its libraries, the build or these scripts, and uploads `build/simulator/` (screenshots,
+`report.json`, the simulator's log) as the `simulator-report` artifact. The simulator comes from
+`.github/actions/android-simulator`: the CLI built from the `ANDROID_SIMULATOR_REF` commit of
+android-simulator (cached by it) and the Python client from the same commit. Bump the ref to pick
+up simulator fixes. The v0.5.0 release is too old for this test: on it, the background message
+posts no notification.
+
 ## A manual run with the radio in range
 
 `meshcore_radio.py` also runs as a simulator

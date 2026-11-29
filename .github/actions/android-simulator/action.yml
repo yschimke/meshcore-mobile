@@ -1,0 +1,66 @@
+name: 'Install android-simulator'
+description: >
+  The android-simulator CLI and its Python client (android_simulator), both from one commit of
+  yschimke/android-simulator. The CLI is built from source and cached by that commit, so only a
+  ref bump builds it. Sets SIM_CLI and COMPOSE_PREVIEW_SIMULATOR_JAVA for the tests. Needs
+  ANDROID_HOME (the simulator's android.jar) and a JDK 21 as JAVA_HOME.
+inputs:
+  ref:
+    description: >
+      The yschimke/android-simulator commit to install. A built release (the .deb or .tar.gz on
+      its GitHub releases) can replace the source build once one has peers, USB and RFCOMM, and
+      the launcher fix (#98): v0.5.0 predates them.
+    required: true
+runs:
+  using: 'composite'
+  steps:
+    - name: Ensure the simulator's Android platform
+      shell: bash
+      run: |
+        sdk="${ANDROID_HOME:?ANDROID_HOME must point at an Android SDK}"
+        if [ ! -f "$sdk/platforms/android-36/android.jar" ]; then
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" >/dev/null
+        fi
+
+    - id: cli-cache
+      uses: actions/cache@v6.1.0
+      with:
+        path: ${{ runner.temp }}/android-simulator-cli
+        key: android-simulator-cli-${{ runner.os }}-${{ inputs.ref }}
+
+    - name: Build the android-simulator CLI
+      if: steps.cli-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        REF: ${{ inputs.ref }}
+      run: |
+        set -euo pipefail
+        src="$RUNNER_TEMP/android-simulator-src"
+        git init -q "$src"
+        git -C "$src" fetch -q --depth 1 https://github.com/yschimke/android-simulator "$REF"
+        git -C "$src" checkout -q FETCH_HEAD
+        # Its Gradle daemon asks for JDK 17, which the runner image carries.
+        (cd "$src" && JAVA_HOME="${JAVA_HOME_17_X64:?}" ./gradlew --no-configuration-cache :simulator-cli:installDist)
+        rm -rf "$RUNNER_TEMP/android-simulator-cli"
+        cp -a "$src/simulator/cli/build/install/android-simulator" "$RUNNER_TEMP/android-simulator-cli"
+
+    - name: Install the Python client
+      shell: bash
+      env:
+        REF: ${{ inputs.ref }}
+      run: python3 -m pip install --quiet "git+https://github.com/yschimke/android-simulator@${REF}#subdirectory=clients/python"
+
+    # Robolectric's runtime jars and native runtime, downloaded on the first launch.
+    - uses: actions/cache@v6.1.0
+      with:
+        path: |
+          ~/.cache/composeai/robolectric-deps
+          ~/.cache/composeai/robolectric-native
+        key: android-simulator-runtime-${{ runner.os }}-${{ inputs.ref }}
+        restore-keys: android-simulator-runtime-${{ runner.os }}-
+
+    - name: Point the tests at the simulator
+      shell: bash
+      run: |
+        echo "SIM_CLI=$RUNNER_TEMP/android-simulator-cli/bin/android-simulator" >> "$GITHUB_ENV"
+        echo "COMPOSE_PREVIEW_SIMULATOR_JAVA=${JAVA_HOME:?}" >> "$GITHUB_ENV"
