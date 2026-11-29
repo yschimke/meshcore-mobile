@@ -1,0 +1,27 @@
+{
+  "address": "C0:FF:EE:12:34:56",
+  "name": "MeshCore-SIM1",
+  "rssi": -52,
+  "self": {
+    "name": "SimNode",
+    "publicKey": "a1b2c3d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff00",
+    "lat": 51.5007, "lon": -0.1246,
+    "txPower": 22, "maxPower": 22,
+    "radio": {"freq": 869525000, "bw": 250000, "sf": 11, "cr": 5}
+  },
+  "device": {"protocol": 3, "maxContacts": 100, "maxChannels": 8},
+  "battery": {"mv": 3980, "usedKb": 220, "totalKb": 1024},
+  "contacts": [
+    {"name": "Alice", "type": 1, "publicKey": "11aa22bb33cc44dd55ee66ff778899001122334455667788990011223344aabb", "lat": 51.51, "lon": -0.12},
+    {"name": "Hilltop Repeater", "type": 2, "publicKey": "22bb33cc44dd55ee66ff77889900112233445566778899001122334455aabbcc", "password": "hunter2"},
+    {"name": "Club Room", "type": 3, "publicKey": "33cc44dd55ee66ff7788990011223344556677889900112233445566aabbccdd"}
+  ],
+  "channels": [
+    {"index": 0, "name": "Public", "psk": "8b3387e9c5cdea6ac9e5edbaa115cd72"},
+    {"index": 1, "name": "#sim-test", "psk": "00112233445566778899aabbccddeeff"}
+  ],
+  "inbox": [
+    {"type": "channel", "channel": 0, "text": "Hello from the simulated mesh"},
+    {"type": "direct", "from": "Alice", "text": "Hi! Are you receiving me?"}
+  ]
+}
