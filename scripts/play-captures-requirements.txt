@@ -1,0 +1,3 @@
+# Pillow must publish a wheel for the Python that play-captures.yml sets up
+# (installed with --only-binary; see renovate.json "Python and Pillow").
+Pillow==13.0.0

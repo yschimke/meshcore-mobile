@@ -52,6 +52,11 @@
       "groupName": "rc-players",
       "enabled": true,
       "schedule": ["at any time"]
+    },
+    {
+      "description": "play-captures.yml installs Pillow wheels only (`--only-binary`) on the Python that actions/setup-python pins in the workflows. Pillow 11.3.0 had no cp315 wheel, so the Python 3.15 bump broke that job for weeks. Grouping the two means a Python bump lands together with any Pillow bump it needs, and the Play captures check runs on that PR (it triggers on renovate.json and its requirements file).",
+      "matchDepNames": ["python", "/^pillow$/i"],
+      "groupName": "Python and Pillow"
     }
   ]
 }
