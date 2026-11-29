@@ -38,12 +38,14 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT" != pull_request ]; then echo "simulator=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Its own command, so a failed lookup fails the job rather than reading as "nothing relevant".
+          files="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')"
           run=false
           while IFS= read -r file; do
             case "$file" in
               app/*|meshcore-*/*|gradle/*|*.gradle.kts|gradle.properties|scripts/simulator/*|.github/workflows/simulator.yml) run=true ;;
             esac
-          done < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          done <<< "$files"
           echo "simulator=$run" >> "$GITHUB_OUTPUT"
           echo "Simulator tests needed: $run"
 
