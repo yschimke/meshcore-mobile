@@ -9,6 +9,7 @@ on:
       - '**/src/main/play/listings/**'
       - 'docs/play-captures.json'
       - 'scripts/play-capture*'
+      - 'renovate.json'
       - 'scripts/*play*screenshots.sh'
       - '.github/workflows/play-captures.yml'
 
@@ -23,6 +24,8 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.15.2'
-      - run: python3 -m pip install Pillow==11.3.0
+      # Wheels only: a Python that Pillow has no wheel for fails here with
+      # "No matching distribution" instead of a long, failing source build.
+      - run: python3 -m pip install --only-binary=:all: -r scripts/play-captures-requirements.txt
       - name: Verify real captures without regenerating previews
         run: python3 scripts/play-captures.py check
