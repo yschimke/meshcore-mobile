@@ -229,6 +229,9 @@ val verifyYschimkeBoms by
           "**/node_modules/**",
           ".claude/**",
           ".worktrees/**",
+          "compose-ai-tools/**",
+          "android-simulator/**",
+          "ui-builder/**",
         )
       }
     )

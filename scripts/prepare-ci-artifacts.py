@@ -77,9 +77,22 @@ def prepare_maven(temporary):
     repository = temporary / "ci-maven"
     directory = repository / f"org/jetbrains/kotlin/kotlin-compiler-embeddable/{version}"
     download("JetBrains/kotlin", f"v{version}", name + ".jar", directory / (name + ".jar"))
-    pom_url = f"https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-embeddable/{version}/{name}.pom"
-    with urlopen(pom_url) as source:
-        (directory / (name + ".pom")).write_bytes(source.read())
+    pom_path = f"org/jetbrains/kotlin/kotlin-compiler-embeddable/{version}/{name}.pom"
+    pom_urls = (
+        f"https://maven-central.storage-download.googleapis.com/maven2/{pom_path}",
+        f"https://repo.maven.apache.org/maven2/{pom_path}",
+    )
+    last_error = None
+    for pom_url in pom_urls:
+        try:
+            with urlopen(pom_url) as source:
+                (directory / (name + ".pom")).write_bytes(source.read())
+            break
+        except (urllib.error.HTTPError, urllib.error.URLError) as error:
+            last_error = error
+            print(f"{pom_url}: {error}; trying next mirror", file=sys.stderr)
+    else:
+        raise last_error
     init = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")) / "init.d/meshcore-ci-artifacts.init.gradle"
     init.parent.mkdir(parents=True, exist_ok=True)
     init.write_text(f"""// CI-only verified mirror of one unavailable Maven artifact.
