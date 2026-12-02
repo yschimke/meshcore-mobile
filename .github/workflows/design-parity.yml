@@ -163,7 +163,7 @@ jobs:
           python scripts/test-reference-fonts.py
           python scripts/render-design-references.py --repeat 2
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26.14.0
 
