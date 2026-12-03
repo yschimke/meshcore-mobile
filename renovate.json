@@ -57,6 +57,18 @@
       "description": "play-captures.yml installs Pillow wheels only (`--only-binary`) on the Python that actions/setup-python pins in the workflows. Pillow 11.3.0 had no cp315 wheel, so the Python 3.15 bump broke that job for weeks. Grouping the two means a Python bump lands together with any Pillow bump it needs, and the Play captures check runs on that PR (it triggers on renovate.json and its requirements file).",
       "matchDepNames": ["python", "/^pillow$/i"],
       "groupName": "Python and Pillow"
+    },
+    {
+      "description": "androidx.compose.remote 1.0.0-alpha25 breaks ABI compatibility with rc-players-bom 3.12.1 (rc-widget-wear and glance-wear 1.0.0-alpha23) and renames RemoteDrawScope.remoteDensity to density: StatusWidgetTest fails with NoSuchMethodError on RemoteCreationDisplayInfoKt.RemoteCreationDisplayInfo$default and createCreationDisplayInfo-x_KDEd0$default. Skipped from https://github.com/yschimke/meshcore-mobile/pull/907. Remove when rc-players releases a build against remote-creation-compose 1.0.0-alpha25+ and WidgetContent is updated for density.",
+      "matchManagers": ["gradle"],
+      "matchPackageNames": ["/^androidx\\.compose\\.remote($|[.:])/"],
+      "allowedVersions": "!/^(1\\.0\\.0-alpha25|.*-SNAPSHOT|.*-compat)$/"
+    },
+    {
+      "description": "androidx.wear.compose.remote 1.0.0-alpha17 declares remote-creation-compose 1.0.0-alpha25, which breaks ABI compatibility with rc-players-bom 3.12.1 (StatusWidgetTest NoSuchMethodError on RemoteCreationDisplayInfoKt) and must move in lockstep with androidx.compose.remote. Skipped from https://github.com/yschimke/meshcore-mobile/pull/907. Remove together with the androidx.compose.remote 1.0.0-alpha25 skip once rc-players supports alpha25+.",
+      "matchManagers": ["gradle"],
+      "matchPackageNames": ["/^androidx\\.wear\\.compose\\.remote($|[.:])/"],
+      "allowedVersions": "!/^(1\\.0\\.0-alpha17|.*-SNAPSHOT|.*-compat)$/"
     }
   ]
 }
