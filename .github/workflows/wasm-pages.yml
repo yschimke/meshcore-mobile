@@ -15,6 +15,7 @@ on:
       - 'gradle.properties'
       - 'kotlin-js-store/**'
       - 'docs/**'
+      - 'scripts/prepare-ci-artifacts.py'
       - 'scripts/test-wasm-browser.py'
       - '.github/workflows/wasm-pages.yml'
       - '.github/actions/**'

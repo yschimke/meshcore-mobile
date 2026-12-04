@@ -116,7 +116,7 @@ settingsEvaluated {{ settings ->
 
 
 def prepare_binaryen(temporary):
-    version = "130"
+    version = "133"
     base = temporary / "binaryen-release"
     filename = f"binaryen-version_{version}-x86_64-linux.tar.gz"
     download("WebAssembly/binaryen", f"version_{version}", filename,
