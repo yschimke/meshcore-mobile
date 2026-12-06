@@ -14,7 +14,7 @@ permissions:
 # Shared setup: https://github.com/yschimke/compose-ai-tools/pull/5787
 jobs:
   audit:
-    uses: yschimke/compose-ai-tools/.github/workflows/uid-design-audit-reusable.yml@81839f312d1ce9e9302876fa6ac4c1f2148a504b # main
+    uses: yschimke/compose-ai-tools/.github/workflows/uid-design-audit-reusable.yml@06c2e76fb9240ca9fc7ee274873b855886afee24 # main
     with:
       enabled: true
       pilot-directory: adaptive-uid-pilot
