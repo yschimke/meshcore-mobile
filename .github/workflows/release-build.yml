@@ -123,7 +123,7 @@ jobs:
           MESHCORE_KEYSTORE_PASSWORD: ${{ secrets.MESHCORE_KEYSTORE_PASSWORD }}
           MESHCORE_KEY_ALIAS: ${{ secrets.MESHCORE_KEY_ALIAS }}
           MESHCORE_KEY_PASSWORD: ${{ secrets.MESHCORE_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease :app:bundleRelease :web-app:wasmoApp --stacktrace
+        run: ./gradlew :app:assembleRelease :app:bundleRelease :wear:assembleRelease :web-app:wasmoApp --stacktrace
 
       - name: Publish to Play (internal track)
         if: env.PUBLISH_PLAY == 'true'
@@ -172,6 +172,14 @@ jobs:
           done
           for f in app/build/outputs/bundle/release/*.aab; do
             cp "$f" "_release/meshcore-${version}.aab"
+          done
+          # The Wear OS app, beside the phone's: sim.coo.ee's meshcore app runs the pair from
+          # these two assets (phoneAsset / watchAsset).
+          for f in wear/build/outputs/apk/release/*.apk; do
+            name=$(basename "$f" .apk)
+            suffix=""
+            case "$name" in *-unsigned) suffix="-unsigned" ;; esac
+            cp "$f" "_release/meshcore-wear-${version}${suffix}.apk"
           done
           # The browser build as an installable Wasmo app. Unversioned so
           # releases/latest/download/meshcore.wasmo is a stable install URL;
