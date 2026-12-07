@@ -94,6 +94,9 @@ class MeshcoreRepository(private val db: MeshcoreDatabase) {
 
   suspend fun getDevice(id: String): SavedDevice? = db.deviceDao().getById(id)?.toDomain()
 
+  /** Releases non-essential page cache memory held by the underlying SQLite driver. */
+  suspend fun releaseMemory() = db.releaseMemory()
+
   /**
    * Find an existing device by its public key (from SelfInfo). Returns the device ID if found, null
    * otherwise. Used to merge devices connected via different transports (BLE vs USB).

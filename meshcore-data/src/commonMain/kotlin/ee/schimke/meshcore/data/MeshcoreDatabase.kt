@@ -5,6 +5,8 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import androidx.room.TypeConverters
+import androidx.room.execSQL
+import androidx.room.useWriterConnection
 import ee.schimke.meshcore.data.converter.MeshConverters
 import ee.schimke.meshcore.data.dao.ChannelDao
 import ee.schimke.meshcore.data.dao.ContactDao
@@ -46,4 +48,13 @@ abstract class MeshcoreDatabase : RoomDatabase() {
   abstract fun channelDao(): ChannelDao
 
   abstract fun messageDao(): MessageDao
+
+  /**
+   * Asks the underlying SQLite connection (including `BundledSQLiteDriver`'s native page cache,
+   * which Android's framework `SQLiteDatabase.releaseMemory()` does not reach) to free as much
+   * non-essential memory as possible.
+   */
+  suspend fun releaseMemory() {
+    useWriterConnection { connection -> connection.execSQL("PRAGMA shrink_memory") }
+  }
 }

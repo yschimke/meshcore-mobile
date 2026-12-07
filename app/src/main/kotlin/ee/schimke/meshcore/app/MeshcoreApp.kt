@@ -26,7 +26,11 @@ class MeshcoreApp : Application(), AppGraphHolder, MetroApplication, Configurati
   override fun onCreate() {
     super.onCreate()
     DebugBridge.instance?.onAppReady()
-    MeshcoreMemory.install(this)
+    MeshcoreMemory.install(this) {
+      appGraph.applicationScope.launch(Dispatchers.IO) {
+        val _ = runCatching { appGraph.repository.releaseMemory() }
+      }
+    }
     appGraph.applicationScope.launch(Dispatchers.IO) {
       MeshcoreMemory.reportRecentMemoryExits(applicationContext)
     }
