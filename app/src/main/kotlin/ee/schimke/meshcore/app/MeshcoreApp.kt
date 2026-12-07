@@ -9,6 +9,7 @@ import ee.schimke.meshcore.app.debug.DebugBridge
 import ee.schimke.meshcore.app.di.AppGraph
 import ee.schimke.meshcore.app.di.AppGraphHolder
 import ee.schimke.meshcore.app.widget.WidgetStateBridge
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -25,6 +26,10 @@ class MeshcoreApp : Application(), AppGraphHolder, MetroApplication, Configurati
   override fun onCreate() {
     super.onCreate()
     DebugBridge.instance?.onAppReady()
+    MeshcoreMemory.install(this)
+    appGraph.applicationScope.launch(Dispatchers.IO) {
+      MeshcoreMemory.reportRecentMemoryExits(applicationContext)
+    }
     // Created first, so it sees every activity start: it notifies only when none is started.
     appGraph.messageNotifier
     WidgetStateBridge.start(this, appGraph.manager)

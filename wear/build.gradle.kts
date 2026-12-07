@@ -27,7 +27,7 @@ tapmoc {
 android {
   namespace = "ee.schimke.meshcore.wear"
   compileSdk {
-    version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 1 }
+    version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 2 }
   }
   defaultConfig {
     // The phone's applicationId: the Wearable Data Layer only delivers messages (the watch's
