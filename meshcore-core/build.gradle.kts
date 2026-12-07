@@ -12,7 +12,7 @@ kotlin {
     namespace = "ee.schimke.meshcore.core"
     //noinspection GradleDependency
     compileSdk {
-      version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 1 }
+      version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 2 }
     }
     minSdk = libs.versions.android.minSdk.get().toInt()
   }
