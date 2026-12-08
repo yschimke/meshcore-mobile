@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+      Release-only soft memory budgets (Android 17 QPR2 / SDK 37.2+, ignored on older versions).
+      Foreground stays unconstrained; perceptible covers MeshcoreConnectionService (connectedDevice)
+      and background covers cached/worker states, activating MeshcoreMemory's MemoryBudgetManager
+      listener.
+    -->
+    <application>
+        <memory-budget
+            android:maxMb="96"
+            android:state="perceptible" />
+        <memory-budget
+            android:maxMb="64"
+            android:state="background" />
+    </application>
+</manifest>
