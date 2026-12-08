@@ -54,7 +54,7 @@ jobs:
     needs: changes
     # Only when the PR touches what the test exercises, and never on release-please PRs (see ci.yml).
     if: ${{ needs.changes.outputs.simulator == 'true' && !(startsWith(github.head_ref || github.ref_name, 'release-please--') && (github.event.pull_request.user.login || github.actor) == 'github-actions[bot]') }}
-    uses: yschimke/android-simulator/.github/workflows/simulator-tests.yml@v0.38.0
+    uses: yschimke/android-simulator/.github/workflows/simulator-tests.yml@v0.39.0
     # For BUILDFETCH_GRADLE_REMOTE_CACHE_TOKEN (secret-env below): the workflow declares no named
     # secrets, so it can only receive them inherited. Fork PRs get none, as before.
     secrets: inherit
