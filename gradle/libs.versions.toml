@@ -24,7 +24,7 @@ composeAiTools = "2.109.2"
 composePreviewDaemon = "3.30.4"
 # `compose-preview-ui-builder-bom` from yschimke/compose-ui-builder, constraining the typed-catalog
 # consumer runtime on its own 3.x release line.
-composeUiBuilder = "3.162.0"
+composeUiBuilder = "3.164.0"
 core = "1.7.0"
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
