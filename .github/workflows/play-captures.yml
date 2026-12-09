@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-python@v7.1.0
         with:
-          python-version: '3.15.2'
+          python-version: '3.15.3'
       # Wheels only: a Python that Pillow has no wheel for fails here with
       # "No matching distribution" instead of a long, failing source build.
       - run: 'python3 -m pip install --only-binary=:all: -r scripts/play-captures-requirements.txt'
