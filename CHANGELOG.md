@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.1.15](https://github.com/yschimke/meshcore-mobile/compare/v0.1.14...v0.1.15) (2026-12-12)
+
+
+### Features
+
+* log MemoryBudgetManager over-budget events with exponential backoff ([#934](https://github.com/yschimke/meshcore-mobile/issues/934)) ([c25c66e](https://github.com/yschimke/meshcore-mobile/commit/c25c66e080141359cbab8659ddc41d610528405e))
+
+
+### Bug Fixes
+
+* **deps:** update compose-ai-tools ([#938](https://github.com/yschimke/meshcore-mobile/issues/938)) ([06e325b](https://github.com/yschimke/meshcore-mobile/commit/06e325bc0d1af2d8cda1b6f4f6e18b2b26ec2bc5))
+* **deps:** update dependency com.google.firebase:firebase-bom to v35.3.0 ([#946](https://github.com/yschimke/meshcore-mobile/issues/946)) ([77d8929](https://github.com/yschimke/meshcore-mobile/commit/77d8929a4b7ad9a0dd1577c78e21f498d166ea48))
+* **deps:** update dependency com.google.protobuf:protoc to v4.37.0 ([#942](https://github.com/yschimke/meshcore-mobile/issues/942)) ([908fa34](https://github.com/yschimke/meshcore-mobile/commit/908fa34ae75ecb0e4ea4284b9041b7d23d37fee5))
+* **deps:** update dependency com.juul.kable:kable-core to v0.46.1 ([#930](https://github.com/yschimke/meshcore-mobile/issues/930)) ([25a4399](https://github.com/yschimke/meshcore-mobile/commit/25a4399a35a9c144f10a6b599543c4de2aa81dfc))
+* **deps:** update dependency ee.schimke.composeai:compose-preview-daemon-bom to v3.30.4 ([#936](https://github.com/yschimke/meshcore-mobile/issues/936)) ([0ca6243](https://github.com/yschimke/meshcore-mobile/commit/0ca6243cb27a4ba48047cf1a05037e1df86733bf))
+* **deps:** update dependency ee.schimke.composeai:compose-preview-ui-builder-bom to v3.164.0 ([#939](https://github.com/yschimke/meshcore-mobile/issues/939)) ([4cdf483](https://github.com/yschimke/meshcore-mobile/commit/4cdf48376eb3a50451feff8cf5f713b2daa51357))
+* **deps:** update dependency ee.schimke.composeai:rc-players-bom to v4 ([#951](https://github.com/yschimke/meshcore-mobile/issues/951)) ([0954350](https://github.com/yschimke/meshcore-mobile/commit/0954350161670e53ca706e1bf827bcbb8b026605))
+* **deps:** update dependency ee.schimke.composeai:rc-players-bom to v4.7.0 ([#952](https://github.com/yschimke/meshcore-mobile/issues/952)) ([ff88ad7](https://github.com/yschimke/meshcore-mobile/commit/ff88ad79c057194818e1f74ba27aa692c00f3fe6))
+* reset over-budget backoff after quiet period even with pending hits ([#935](https://github.com/yschimke/meshcore-mobile/issues/935)) ([52eac66](https://github.com/yschimke/meshcore-mobile/commit/52eac6694dfede40ce16f6eef3e1d2030d5e5863))
+
+
+### Performance Improvements
+
+* declare release-only perceptible and background memory budgets ([#933](https://github.com/yschimke/meshcore-mobile/issues/933)) ([fd153f4](https://github.com/yschimke/meshcore-mobile/commit/fd153f48cecf26d878b30e2d2632a794ed759f59))
+* handle Android 18 soft-limit trims, MemoryBudgetManager, and SDK 37.2 memory diagnostics ([#928](https://github.com/yschimke/meshcore-mobile/issues/928)) ([37ab8b8](https://github.com/yschimke/meshcore-mobile/commit/37ab8b8905316a72c2b5f519047cafccc4d66ee4))
+
 ## [0.1.14](https://github.com/yschimke/meshcore-mobile/compare/v0.1.13...v0.1.14) (2026-12-07)
 
 
