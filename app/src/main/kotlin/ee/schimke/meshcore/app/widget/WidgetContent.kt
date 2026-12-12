@@ -104,7 +104,7 @@ private fun RemoteDrawScope.drawBorder(
     shape.createOutline(
       androidx.compose.remote.creation.compose.layout.RemoteSize(w, h),
       layoutDirection,
-      remoteDensity,
+      density,
     ),
   ) {
     drawOutline(
@@ -128,7 +128,7 @@ private fun RemoteDrawScope.drawSolidColorShape(
     shape.createOutline(
       androidx.compose.remote.creation.compose.layout.RemoteSize(w, h),
       layoutDirection,
-      remoteDensity,
+      density,
     ),
   ) {
     drawOutline(
