@@ -126,6 +126,8 @@ def serve_client(conn, radio, push_every, rng):
                 payload, buf = buf[3:3 + n], buf[3 + n:]
                 for reply in radio._handle(payload):
                     send(reply)
+    except OSError as e:  # reset or broken pipe: drop this client, keep the radio serving
+        print(f"connection lost: {e!r}", flush=True)
     finally:
         alive[0] = False
         conn.close()
