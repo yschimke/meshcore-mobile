@@ -16,6 +16,7 @@ app (Kable) ◀─notify 6e400003────── simulator ◀─"bluetooth n
 | `devices/*.json` | Reusable device definitions: advertisement (address, name, RSSI), `self` info (name, key, radio params), battery, contacts (with room/repeater passwords), channels, and an `inbox` of queued messages. |
 | `meshcore_radio.py` | The radio's protocol: it answers each frame the app writes (AppStart → SelfInfo, contacts, channels, SyncNextMessage, Sent + SendConfirmed, login…), records every frame in `radio.received`, and can `push_message()` at any time. The Bluetooth side (advertising the Nordic UART service, write dispatch, notifications) is the simulator client's `GattPeripheral`. |
 | `fixtures/companion.yaml` | A device fixture that runs `meshcore_radio.py` as a simulator **peer**, so any run of the app has the radio in range without a test playing it. |
+| `meshcore_tcp_radio.py` | The same radio served over TCP (the app's TCP transport, stream framing), for emulators with no BLE: `adb reverse tcp:5000 tcp:5000`, then TCP to `127.0.0.1:5000` (developer mode). `--contacts`/`--messages` generate a busy mesh; `--push-every` keeps live messages coming. Used to calibrate the [memory budgets](../../docs/memory-budgets.md). |
 | `pair_companion_test.py` | The end-to-end test. It writes screenshots and `report.json` (checks, findings, every frame the app sent, the events). With `--pair`, it also checks that the watch reaches the phone over the Data Layer. |
 
 ## Run
