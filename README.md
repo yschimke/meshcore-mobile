@@ -90,4 +90,5 @@ The same build is also packaged as a [Wasmo](https://github.com/wasmcomputercomp
 Browser checks: `python -m pip install playwright==1.62.0`, `python -m playwright install chromium`, then `python scripts/test-wasm-browser.py web-app/build/dist/wasmJs/productionExecutable`. Set `CHROMIUM_PATH` to use an existing Chromium installation.
 
 Android internal-track releases, store listings, and Firebase setup are documented in
-[Play publishing](docs/play-publishing.md).
+[Play publishing](docs/play-publishing.md). How the app trims memory and how its release
+memory budgets were sized: [Memory budgets](docs/memory-budgets.md).

@@ -1,17 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!--
-      Release-only soft memory budgets (Android 17 QPR2 / SDK 37.2+, ignored on older versions).
-      Foreground stays unconstrained; perceptible covers MeshcoreConnectionService (connectedDevice)
-      and background covers cached/worker states, activating MeshcoreMemory's MemoryBudgetManager
-      listener.
+      Release-only soft package memory budgets (Android 17 QPR2 / SDK 37.2+, ignored on older
+      versions). Foreground stays unconstrained. Going over a budget makes the system reclaim and
+      swap; it never kills. These are package budgets (the UID cgroup's memory.high), so
+      MeshcoreMemory's package over-budget listener is the one that hears them.
+
+      Calibrated on the Android 18 Beta 1 emulator against a fake companion radio over TCP
+      (300 contacts, 3,000+ stored messages, a live message every 2 s); see
+      docs/memory-budgets.md.
+      - perceptible: MeshcoreConnectionService (connectedDevice FGS) while a radio is connected.
+        The UI stays resident after Home and the system sends no UI_HIDDEN, so the working set is
+        78-92 MB with a conversation open. 64 MB swapped and refaulted; 80 MB held it at the
+        line. 112 MB is the 92 MB peak plus about 20%.
+      - background: cached after disconnecting, plus receivers and bound services. 51-65 MB with
+        no budget; 64 MB refaulted, 80 MB didn't.
     -->
     <application>
         <memory-budget
-            android:maxMb="96"
+            android:maxMb="112"
             android:state="perceptible" />
         <memory-budget
-            android:maxMb="64"
+            android:maxMb="80"
             android:state="background" />
     </application>
 </manifest>

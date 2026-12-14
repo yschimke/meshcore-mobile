@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!--
-      Release-only soft memory budgets for Wear OS (Android 17 QPR2 / SDK 37.2+, ignored on older
-      versions). Foreground stays unconstrained.
+      Release-only soft package memory budgets for Wear OS (Android 17 QPR2 / SDK 37.2+, ignored on
+      older versions). Foreground stays unconstrained. Not calibrated: the Wear OS 7.1 emulator runs
+      with the memory limiter off, and the watch app holds little of its own (a gRPC channel to
+      the phone over the Data Layer, and the status widget). Starting points; see
+      docs/memory-budgets.md.
     -->
     <application>
         <memory-budget
