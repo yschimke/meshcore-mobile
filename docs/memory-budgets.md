@@ -26,7 +26,7 @@ messages that are parsed, persisted to Room and shown in notifications and the w
 | Held | Bound | Freed by |
 | --- | --- | --- |
 | SQLite page cache (Room, `meshcore.db`) | SQLite's default cache per connection | `SQLiteDatabase.releaseMemory()` and `PRAGMA shrink_memory` on Room's writer connection (`MeshcoreRepository.releaseMemory`) |
-| Live client state (`MeshCoreClient`: contacts, channels, received messages) | contacts by the radio (≤ 510); received messages **unbounded** for the connection's lifetime | Nothing: it lives as long as the connection. Room already persists messages, and the Android UI reads Room. |
+| Live client state (`MeshCoreClient`: contacts, channels, received messages) | contacts by the radio (≤ 510); the last 1,000 received messages per contact or channel (`MAX_RECEIVED_MESSAGES_PER_CONVERSATION`) | Nothing: it lives as long as the connection. Room persists every message, and the Android UI reads Room. |
 | Compose UI | the screens on the back stack | the system, once the activity is destroyed |
 
 There are no image or document caches to drop. `MeshcoreMemory` turns memory signals into one
@@ -110,7 +110,8 @@ killed at any size; at 48 and 64 MB the cost was swap, refaults and slower resum
 **Message volume doesn't grow it.** A 10-minute connected soak with no budget, one live message
 every 0.1 s (about 6,000 messages, Room going from 9,900 to 15,900 rows), stayed flat at
 67–74 MB. `MeshCoreClient` keeps every received message in memory for the connection's
-lifetime, but at this volume that is noise beside the UI and runtime.
+lifetime (now capped at 1,000 per conversation), and at this volume that is noise beside the UI
+and runtime.
 
 **What a release frees.** Connected and after Home, a forced `RUNNING_CRITICAL` release
 (SQLite) took 74.1 MB to 73.1 MB. There are no bigger caches to drop, so an extra release on
@@ -122,10 +123,61 @@ lifetime, but at this volume that is noise beside the UI and runtime.
   over-budget or exit reports.
 - A real radio over BLE (Kable, GATT and notifications) rather than TCP, and longer sessions
   than 10 minutes.
-- The widget, App Functions, the gRPC binder service and the Wear Data Layer service when they
-  start the app in the background: none of them was exercised.
+- The gRPC binder service and the Wear Data Layer service starting the app in the background:
+  they need a client app or a paired watch.
+
+**Background cold starts.** Measured with no budget, from a stopped app with no connection and
+the widget pinned, three runs each. The `WIDGET_REFRESH` broadcast to `DeviceInfoWidgetReceiver`
+peaked at 36–37 MB. An App Functions call (`getRecentMessages`, via `cmd app_function`) peaked at
+35–36 MB and settled at 20 MB. Neither reconnected to the radio, and both stay under half of the
+80 MB background budget.
 - `OverBudgetEvent` (API 38) graded handling: no API 38 SDK to compile against yet. The `Long`
   callback fires on the Android 18 Beta 1 image.
+
+## One process, not a `:radio` split
+
+**Decision: keep one process.** Measured in December 2026 on the same emulator, with release
+builds and no budget, connected over the fake TCP radio. Each run scrolled Public's history, then
+Home and a 60 s hold with a live message every 2 s. Three configurations:
+
+- **Single:** today's app. The FGS keeps the one process perceptible, and the conversation screen
+  stays resident.
+- **Split:** a throwaway build with `MeshcoreConnectionService` in `android:process=":radio"`.
+  The FGS only holds the notification; the connection (`AppConnectionController`,
+  `MeshCoreClient`, the transport, the Room writes) is an app-graph singleton and stays in the
+  main process.
+- **No UI:** single process with "Don't keep activities" on, so Home destroys the activity. This
+  estimates what a real radio-only process would hold.
+
+| Config | UID cgroup peak / end | Main process cgroup · PSS | `:radio` cgroup · PSS | Main procState | Messages in 60 s |
+| --- | --- | --- | --- | --- | --- |
+| Single | 97/96 · 87/87 · 86/86 MB | 83 · 89, 68 · 73, 67 · 73 MB | n/a | 4 (FGS) | 30–32 |
+| Split | 93/89 · 94/89 · 99/94 MB | 61 · 64, 62 · 65, 66 · 69 MB | 8 · 13 MB | **15 (cached)** | 31 |
+| No UI | 90/90 · 96/96 · 99/99 MB | 71 · 77, 77 · 82, 80 · 86 MB | n/a | 4 (FGS) | 30–31 |
+
+The UID cgroup also carries file cache charged by earlier pids, so it reads above the sum of the
+per-process figures.
+
+- **The budget is per package.** One UID `memory.high` covers every process. The `:radio`
+  process added 8 MB of cgroup charge (13 MB PSS) for a second ART runtime and
+  `MeshcoreApp.onCreate` (DI graph, Room, widget bridge), just to hold a notification. The
+  package total didn't go down.
+- **There's no UI share to reclaim.** Destroying the activity behind the FGS left 71–80 MB,
+  against 67–83 MB with the screen resident: no saving beyond run-to-run noise. The app has no
+  image or map caches, and loaded classes and the runtime stay either way.
+- **Moving only the service breaks the link's protection.** In the split build, the main
+  process holding the socket drops to cached (procState 15) and can be frozen or killed. A real
+  split moves the client, transport and Room writes into `:radio` (about 71–80 MB) and leaves the
+  UI as a second process under the same budget.
+- **A real split costs.** A UI ↔ radio API: the gRPC binder service covers status, contacts,
+  channels, sending and message streams, but not connect, scan, login or radio settings. Room
+  multi-instance invalidation (not enabled today) and a multi-process DataStore. Gating
+  `MeshcoreApp.onCreate` by process. Per-process `<processes>` budget clauses (AGP 9.5). And
+  over-budget listeners in each process reporting against one package budget.
+
+**What would change it:** a heavy UI (a node map, image attachments) that makes the reclaimable
+UI share tens of MB rather than nothing; field reports of the connected process being killed or swapping at 112 MB;
+or per-process budgets that give a lean radio process its own allowance.
 
 ## Calibrating
 

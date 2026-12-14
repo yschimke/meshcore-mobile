@@ -156,13 +156,20 @@ class MeshCoreClient(
   private val _channels = MutableStateFlow<List<ChannelInfo>>(emptyList())
   val channels: StateFlow<List<ChannelInfo>> = _channels.asStateFlow()
 
-  /** Accumulated DMs keyed by the contact's full public key hex. */
+  /**
+   * Accumulated DMs keyed by the contact's full public key hex: the last
+   * [MAX_RECEIVED_MESSAGES_PER_CONVERSATION] per contact, so a long-lived connection (Android keeps
+   * one open for hours behind its foreground service) doesn't grow without bound.
+   */
   private val _directMessages =
     MutableStateFlow<Map<String, List<ReceivedDirectMessage>>>(emptyMap())
   val directMessages: StateFlow<Map<String, List<ReceivedDirectMessage>>> =
     _directMessages.asStateFlow()
 
-  /** Accumulated channel messages keyed by channel index. */
+  /**
+   * Accumulated channel messages keyed by channel index: the last
+   * [MAX_RECEIVED_MESSAGES_PER_CONVERSATION] per channel.
+   */
   private val _channelMessages =
     MutableStateFlow<Map<Int, List<ReceivedChannelMessage>>>(emptyMap())
   val channelMessages: StateFlow<Map<Int, List<ReceivedChannelMessage>>> =
@@ -324,14 +331,15 @@ class MeshCoreClient(
             ?.toHex() ?: prefix
         log("event: DirectMessage from=${prefix.take(12)} text='${msg.text.take(30)}'")
         val current = _directMessages.value
-        _directMessages.value = current + (contactKey to (current[contactKey].orEmpty() + msg))
+        _directMessages.value =
+          current + (contactKey to current[contactKey].orEmpty().appendCapped(msg))
       }
       is MeshEvent.ChannelMessage -> {
         val msg = event.message
         log("event: ChannelMessage ch=${msg.channelIndex} body='${msg.body.take(30)}'")
         val idx = msg.channelIndex
         val current = _channelMessages.value
-        _channelMessages.value = current + (idx to (current[idx].orEmpty() + msg))
+        _channelMessages.value = current + (idx to current[idx].orEmpty().appendCapped(msg))
       }
       MeshEvent.MessagesWaiting -> log("event: MessagesWaiting")
       MeshEvent.NoMoreMessages -> log("event: NoMoreMessages")
@@ -545,3 +553,15 @@ class MeshCoreClient(
     }
   }
 }
+
+/**
+ * Received messages [MeshCoreClient] keeps per contact or channel. Older ones drop off the front.
+ * Android persists every message to Room and reads its history from there; the web app, which has
+ * no persistent store, shows at most this many per conversation.
+ */
+const val MAX_RECEIVED_MESSAGES_PER_CONVERSATION: Int = 1000
+
+internal fun <T> List<T>.appendCapped(
+  item: T,
+  max: Int = MAX_RECEIVED_MESSAGES_PER_CONVERSATION,
+): List<T> = if (size < max) this + item else drop(size - max + 1) + item
