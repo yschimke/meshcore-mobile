@@ -23,7 +23,10 @@ import kotlinx.serialization.json.jsonPrimitive
 
 fun main() {
   val catalog =
-    MeshcoreCatalog(Json.decodeFromString(ComponentRecordFile.serializer(), RUNTIME_RECORD))
+    MeshcoreCatalog(
+      Json { ignoreUnknownKeys = true }
+        .decodeFromString(ComponentRecordFile.serializer(), RUNTIME_RECORD),
+    )
   val foundation = canvasAdapterRegistry {
     register("layout/column") { Column(modifier) { Slot("children") } }
     register("m3/text") { Text(string("text"), modifier, onTextLayout = ::recordTextLayout) }
