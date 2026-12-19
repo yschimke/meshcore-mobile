@@ -47,11 +47,12 @@ private suspend fun ensureCommandsChannel(
   val maxCh = 8 // safe default; device will reject if out of range
   val freeSlot = (0 until maxCh).firstOrNull { it !in usedIndices } ?: return null
 
+  val pskBytes = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
   return runCatching {
     client.setChannel(
       index = freeSlot,
       name = COMMANDS_CHANNEL_NAME,
-      psk = kotlinx.io.bytestring.ByteString(), // empty PSK (private channel)
+      psk = kotlinx.io.bytestring.ByteString(pskBytes),
     )
     // After setChannel refreshes the client cache, find it
     client.channels.value.firstOrNull { it.name == COMMANDS_CHANNEL_NAME }
