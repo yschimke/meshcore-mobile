@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.16](https://github.com/yschimke/meshcore-mobile/compare/v0.1.15...v0.1.16) (2026-12-19)
+
+
+### Features
+
+* add baseline profile generation for phone and Wear apps ([#972](https://github.com/yschimke/meshcore-mobile/issues/972)) ([1a9d110](https://github.com/yschimke/meshcore-mobile/commit/1a9d110ed2e2f45c4b1b355ac00165f1cd0e4a10))
+
+
+### Bug Fixes
+
+* **deps:** update compose-ai-tools ([#966](https://github.com/yschimke/meshcore-mobile/issues/966)) ([db48dc9](https://github.com/yschimke/meshcore-mobile/commit/db48dc9704df64f9bef79755f37bbdd6df030497))
+* **deps:** update dependency androidx.activity:activity-compose to v1.13.1 ([#962](https://github.com/yschimke/meshcore-mobile/issues/962)) ([ebcc05e](https://github.com/yschimke/meshcore-mobile/commit/ebcc05e81a78bffc410850900e0ca7657c2dc8cd))
+* **deps:** update dependency androidx.core:core-ktx to v1.20.0 ([#967](https://github.com/yschimke/meshcore-mobile/issues/967)) ([8c321ac](https://github.com/yschimke/meshcore-mobile/commit/8c321ac128e40bf325c968d3bd586b8ad2a257ed))
+* **deps:** update dependency ee.schimke.composeai:compose-preview-daemon-bom to v3.30.6 ([#963](https://github.com/yschimke/meshcore-mobile/issues/963)) ([55a7f7d](https://github.com/yschimke/meshcore-mobile/commit/55a7f7d60beb946a6feb73671a07db09e3e9184b))
+* **deps:** update dependency ee.schimke.composeai:compose-preview-daemon-bom to v3.30.8 ([#971](https://github.com/yschimke/meshcore-mobile/issues/971)) ([0755015](https://github.com/yschimke/meshcore-mobile/commit/0755015a1efb440082be14ad1a83df1a376027ec))
+* **deps:** update dependency ee.schimke.composeai:compose-preview-ui-builder-bom to v3.176.0 ([#968](https://github.com/yschimke/meshcore-mobile/issues/968)) ([09820ac](https://github.com/yschimke/meshcore-mobile/commit/09820ac4f1284479a77a271f098dbcd578d85091))
+* **deps:** update dependency ee.schimke.composeai:rc-players-bom to v4.16.0 ([#969](https://github.com/yschimke/meshcore-mobile/issues/969)) ([6a6d885](https://github.com/yschimke/meshcore-mobile/commit/6a6d885c5b290a680f39fae58a4c6a5539352ca7))
+* **deps:** update rc-players to 4.16.0 ([#959](https://github.com/yschimke/meshcore-mobile/issues/959)) ([8f3616d](https://github.com/yschimke/meshcore-mobile/commit/8f3616df80f438752974f82eb0f183af08d3f323))
+* randomize private commands channel PSK, disable Android backup, tighten DB permissions, and harden CI workflows ([#975](https://github.com/yschimke/meshcore-mobile/issues/975)) ([7693380](https://github.com/yschimke/meshcore-mobile/commit/76933808003bf01fa8e47008a6cf1d25c5633398))
+
 ## [0.1.15](https://github.com/yschimke/meshcore-mobile/compare/v0.1.14...v0.1.15) (2026-12-18)
 
 
