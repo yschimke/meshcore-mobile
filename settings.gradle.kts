@@ -139,7 +139,11 @@ include(":meshcore-grpc-service")
 
 include(":app")
 
+include(":mobileBaselineProfile")
+
 include(":wear")
+
+include(":wearBaselineProfile")
 
 include(":desktop-app")
 

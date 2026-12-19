@@ -54,8 +54,15 @@ jobs:
       tag: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
       publish: ${{ github.event_name == 'push' || inputs.publish_release == true }}
 
+  baseline-profiles:
+    name: Generate baseline profiles
+    uses: ./.github/workflows/baseline-profiles.yml
+    with:
+      ref: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+
   release:
     name: Build & publish release
+    needs: [baseline-profiles]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -72,6 +79,18 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+
+      - name: Download mobile baseline profile
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: baseline-profile-mobile
+          path: app/src/release/generated/baselineProfiles
+
+      - name: Download Wear baseline profile
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: baseline-profile-wear
+          path: wear/src/release/generated/baselineProfiles
 
       - uses: ./.github/actions/setup
         with:

@@ -1,0 +1,110 @@
+name: Baseline Profiles
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobileBaselineProfile/**'
+      - 'wearBaselineProfile/**'
+      - 'scripts/generate-baseline-profile.sh'
+      - '.github/workflows/baseline-profiles.yml'
+  pull_request:
+    paths:
+      - 'mobileBaselineProfile/**'
+      - 'wearBaselineProfile/**'
+      - 'scripts/generate-baseline-profile.sh'
+      - '.github/workflows/baseline-profiles.yml'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Revision to profile
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baseline-profiles-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  generate:
+    name: Generate ${{ matrix.name }} profile
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: mobile
+            app: app
+            api-level: 35
+            target: google_apis
+            profile: pixel_6
+          - name: wear
+            app: wear
+            # Wear OS 5.1 (API 35) matches minSdk = 35 and is unsigned (no adb key dance).
+            api-level: 35-ext15
+            target: android-wear
+            profile: wearos_large_round
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: ./.github/actions/setup
+        with:
+          cache-read-only: 'true'
+
+      - name: Generate profile on emulator
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        env:
+          APP_MODULE: ${{ matrix.app }}
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          # Wear images configure dex2oat to use CPUs 2 and 3.
+          cores: 4
+          ram-size: 4096M
+          disk-size: 4G
+          profile: ${{ matrix.profile }}
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: ./scripts/generate-baseline-profile.sh "$APP_MODULE"
+
+      - name: Summarize generated profile
+        if: always()
+        run: |
+          {
+            echo "### ${{ matrix.name }}"
+            find '${{ matrix.app }}/src/release/generated/baselineProfiles' -name '*.txt' -exec wc -l {} + 2>/dev/null \
+              || echo "No profile generated."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload generated profile
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: baseline-profile-${{ matrix.name }}
+          path: ${{ matrix.app }}/src/release/generated/baselineProfiles/
+          if-no-files-found: error
+
+      - name: Upload instrumentation results
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: baseline-profile-${{ matrix.name }}-test-results
+          path: |
+            *BaselineProfile/build/reports/androidTests/
+            *BaselineProfile/build/outputs/androidTest-results/
+          if-no-files-found: ignore
