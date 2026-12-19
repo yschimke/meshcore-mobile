@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.16](https://github.com/yschimke/meshcore-mobile/compare/v0.1.15...v0.1.16) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** update compose-ai-tools ([#966](https://github.com/yschimke/meshcore-mobile/issues/966)) ([db48dc9](https://github.com/yschimke/meshcore-mobile/commit/db48dc9704df64f9bef79755f37bbdd6df030497))
+* **deps:** update dependency androidx.activity:activity-compose to v1.13.1 ([#962](https://github.com/yschimke/meshcore-mobile/issues/962)) ([ebcc05e](https://github.com/yschimke/meshcore-mobile/commit/ebcc05e81a78bffc410850900e0ca7657c2dc8cd))
+* **deps:** update dependency androidx.core:core-ktx to v1.20.0 ([#967](https://github.com/yschimke/meshcore-mobile/issues/967)) ([8c321ac](https://github.com/yschimke/meshcore-mobile/commit/8c321ac128e40bf325c968d3bd586b8ad2a257ed))
+* **deps:** update dependency ee.schimke.composeai:compose-preview-daemon-bom to v3.30.6 ([#963](https://github.com/yschimke/meshcore-mobile/issues/963)) ([55a7f7d](https://github.com/yschimke/meshcore-mobile/commit/55a7f7d60beb946a6feb73671a07db09e3e9184b))
+
 ## [0.1.15](https://github.com/yschimke/meshcore-mobile/compare/v0.1.14...v0.1.15) (2026-12-18)
 
 
