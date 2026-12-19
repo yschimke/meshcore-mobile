@@ -7,6 +7,7 @@ plugins {
   alias(libs.plugins.aboutlibraries)
   alias(libs.plugins.composePreview)
   alias(libs.plugins.tapmoc)
+  alias(libs.plugins.androidxBaselineProfile)
 }
 
 kotlin { jvmToolchain(21) }
@@ -65,6 +66,8 @@ android {
 }
 
 dependencies {
+  baselineProfile(project(":wearBaselineProfile"))
+  implementation(libs.androidx.profileinstaller)
   // gRPC proto stubs — the watch is a pure gRPC consumer
   implementation(projects.meshcoreGrpcService)
 

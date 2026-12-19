@@ -25,6 +25,7 @@ plugins {
   alias(libs.plugins.playPublisher)
   alias(libs.plugins.tapmoc)
   alias(libs.plugins.composePreview)
+  alias(libs.plugins.androidxBaselineProfile)
 }
 
 // Configuration is injected before Gradle starts in release CI. Firebase's
@@ -95,6 +96,8 @@ android {
 }
 
 dependencies {
+  baselineProfile(project(":mobileBaselineProfile"))
+  implementation(libs.androidx.profileinstaller)
   if (firebaseEnabled) {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
