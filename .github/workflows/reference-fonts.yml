@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'design/**'
+      - 'design-map.json'
       - 'scripts/*reference*.py'
       - 'meshcore-components/src/desktopMain/resources/fonts/**'
       - '.github/workflows/reference-fonts.yml'
@@ -11,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'design/**'
+      - 'design-map.json'
       - 'scripts/*reference*.py'
       - 'meshcore-components/src/desktopMain/resources/fonts/**'
       - '.github/workflows/reference-fonts.yml'
