@@ -33,6 +33,7 @@
 
     <application
         android:name=".MeshcoreApp"
+        android:allowBackup="false"
         android:appComponentFactory="dev.zacsweers.metrox.android.MetroAppComponentFactory"
         tools:replace="android:appComponentFactory"
         android:icon="@mipmap/ic_launcher"
