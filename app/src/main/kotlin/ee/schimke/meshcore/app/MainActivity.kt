@@ -68,7 +68,9 @@ class MainActivity(
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
-    setContent { CompositionLocalProvider(LocalAppGraph provides appGraph) { MeshcoreAppUi() } }
+    setContent {
+      CompositionLocalProvider(LocalAppGraph provides appGraph) { SimPrBanner { MeshcoreAppUi() } }
+    }
   }
 }
 
