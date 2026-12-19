@@ -1,43 +1,37 @@
-This is a Kotlin Multiplatform project targeting Android, Desktop (JVM).
+This is a Kotlin Multiplatform client for [MeshCore](https://meshcore.co.uk/) radios targeting Android, Wear OS, Desktop (JVM), and Web (Wasm).
 
 <img height="500" alt="image" src="https://github.com/user-attachments/assets/2b2e1b9c-fee4-4df1-b3ac-58af8938d869" />
 
 <img height="500" alt="image" src="https://github.com/user-attachments/assets/765f49c8-4692-416f-96e7-efd237cae9e4" />
 
+## Project layout
 
-* [/composeApp](./composeApp/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./composeApp/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./composeApp/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./composeApp/src/jvmMain/kotlin)
-    folder is the appropriate location.
+- **Apps:**
+  - [`app/`](./app) — Android phone app (`minSdk = 35` / Android 15+; targets modern Android APIs directly without legacy compatibility shims)
+  - [`wear/`](./wear) — Wear OS app
+  - [`desktop-app/`](./desktop-app) — Desktop (JVM) Compose app
+  - [`web-app/`](./web-app) — Browser (Wasm) Compose app and Wasmo package
+- **Shared libraries and tools:**
+  - [`meshcore-core/`](./meshcore-core), [`meshcore-session/`](./meshcore-session), [`meshcore-data/`](./meshcore-data) — protocol framing, device sessions, and local storage
+  - [`meshcore-components/`](./meshcore-components), [`meshcore-mobile/`](./meshcore-mobile) — shared Compose UI components and screens
+  - `meshcore-transport-{ble,tcp,usb,webserial}` — BLE, TCP, USB serial, and Web Serial transports
+  - [`meshcore-cli/`](./meshcore-cli), [`meshcore-tui/`](./meshcore-tui), [`meshcore-grpc-service/`](./meshcore-grpc-service) — CLI, terminal UI, and gRPC bridge
 
-### Build and Run Android Application
+## Building and testing
 
-To build and run the development version of the Android app, use the run configuration from the run widget
-in your IDE’s toolbar or build it directly from the terminal:
-- on macOS/Linux
+Requires JDK 21 (configured in [`gradle/gradle-daemon-jvm.properties`](./gradle/gradle-daemon-jvm.properties)).
+
+- Build debug Android and Wear APKs:
   ```shell
-  ./gradlew :composeApp:assembleDebug
+  ./gradlew assembleDebug
   ```
-- on Windows
+- Run the Desktop (JVM) app:
   ```shell
-  .\gradlew.bat :composeApp:assembleDebug
+  ./gradlew :desktop-app:run
   ```
-
-### Build and Run Desktop (JVM) Application
-
-To build and run the development version of the desktop app, use the run configuration from the run widget
-in your IDE’s toolbar or run it directly from the terminal:
-- on macOS/Linux
+- Run tests, Android lint, and formatting checks (matching CI):
   ```shell
-  ./gradlew :composeApp:run
-  ```
-- on Windows
-  ```shell
-  .\gradlew.bat :composeApp:run
+  ./gradlew test lintDebug ktfmtCheck
   ```
 
 ---
