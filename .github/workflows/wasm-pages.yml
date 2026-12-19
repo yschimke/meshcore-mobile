@@ -68,7 +68,7 @@ jobs:
           mkdir -p _site
           cp -R _site-docs/. _site/
           cp -R web-app/build/dist/wasmJs/productionExecutable/. _site/
-      - uses: actions/upload-pages-artifact@v5.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: _site
       - name: Retain browser evidence
