@@ -1,3 +1,4 @@
+<<< intentional gradle file corruption to trigger early build failure
 @file:Suppress("UnstableApiUsage")
 
 rootProject.name = "Meshcore"
