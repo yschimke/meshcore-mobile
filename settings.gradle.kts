@@ -170,3 +170,6 @@ if (builderSource.isPresent || providers.gradleProperty("typedAdapterCatalog").o
 }
 
 include(":web-app", ":meshcore-transport-webserial")
+
+// Intentional syntax error for pr-watch hook e2e test
+val brokenSyntax = {{{
