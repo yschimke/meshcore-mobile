@@ -170,3 +170,7 @@ if (builderSource.isPresent || providers.gradleProperty("typedAdapterCatalog").o
 }
 
 include(":web-app", ":meshcore-transport-webserial")
+
+// Intentional Gradle corruption to trigger an early build failure
+{{{ invalid gradle syntax
+
