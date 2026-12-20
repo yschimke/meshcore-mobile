@@ -3,14 +3,8 @@ name: Baseline Profiles
 on:
   schedule:
     - cron: '37 4 * * 0' # Sundays 04:37 UTC
-  push:
-    branches: [main]
-    paths:
-      - 'mobileBaselineProfile/**'
-      - 'wearBaselineProfile/**'
-      - 'scripts/generate-baseline-profile.sh'
-      - '.github/workflows/baseline-profiles.yml'
   pull_request:
+    branches: [main]
     paths:
       - 'mobileBaselineProfile/**'
       - 'wearBaselineProfile/**'
