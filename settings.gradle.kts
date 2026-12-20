@@ -2,6 +2,9 @@
 
 rootProject.name = "Meshcore"
 
+// Intentional syntax error to trigger an early Gradle build failure
+<<< CORRUPTED_GRADLE_FILE_SYNTAX_ERROR >>>
+
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {
