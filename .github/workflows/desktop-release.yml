@@ -4,11 +4,7 @@ on:
   pull_request:
     paths:
       - 'desktop-app/**'
-      - 'app-ui/**'
       - 'meshcore-*/**'
-      - 'ha-client/**'
-      - 'ha-model/**'
-      - 'rc-player-ui/**'
       - 'gradle/**'
       - '*.gradle.kts'
       - 'gradle.properties'
@@ -48,7 +44,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-2022, macos-15]
+        # Pull requests validate desktop packaging on Linux only so macOS/Windows runners stay free
+        # for releases and manual dispatches.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-2022", "macos-15"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults:

@@ -14,12 +14,64 @@ permissions:
   contents: read
 
 jobs:
+  # Decide which heavy CI lanes a pull request can affect. Uses negative pathspecs (fail-safe:
+  # any new module or build file runs everything). Pushes to main, manual dispatches, unreadable
+  # bases and empty diffs always run everything.
+  changes:
+    name: CI changes
+    runs-on: ubuntu-latest
+    outputs:
+      gradle: ${{ steps.filter.outputs.gradle }}
+      android: ${{ steps.filter.outputs.android }}
+      permissions: ${{ steps.filter.outputs.permissions }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify changed paths
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          gradle=true
+          android=true
+          permissions=true
+          if [ "$EVENT_NAME" = pull_request ] && \
+            git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null && \
+            [ -n "$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")" ]
+          then
+            if [ -z "$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- . \
+              ':!docs/**' ':!*.md' ':!.claude/**' ':!scripts/test-agent-permissions.py' \
+              ':!scripts/test-wasm-browser.py' ':!scripts/stage-desktop-assets.py' \
+              ':!simulator/**')" ]; then
+              gradle=false
+            fi
+            if [ -z "$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- . \
+              ':!docs/**' ':!*.md' ':!.claude/**' ':!scripts/test-agent-permissions.py' \
+              ':!scripts/test-wasm-browser.py' ':!scripts/stage-desktop-assets.py' \
+              ':!web-app/**' ':!desktop-app/**' ':!meshcore-cli/**' ':!meshcore-tui/**' \
+              ':!meshcore-transport-webserial/**' ':!simulator/**')" ]; then
+              android=false
+            fi
+            if git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- .claude scripts/test-agent-permissions.py; then
+              permissions=false
+            fi
+          fi
+          {
+            echo "gradle=$gradle"
+            echo "android=$android"
+            echo "permissions=$permissions"
+          } | tee -a "$GITHUB_OUTPUT"
+
   build:
     name: Assemble (debug)
-    # Skip on release-please PRs: they only bump the manifest, CHANGELOG and
-    # version lines, all of which main's push CI already built. Matches the
-    # bot-authored PR (or a bot dispatch); humans and main always run it.
-    if: ${{ !(startsWith(github.head_ref || github.ref_name, 'release-please--') && (github.event.pull_request.user.login || github.actor) == 'github-actions[bot]') }}
+    needs: changes
+    # Skip on release-please PRs and when `changes` says no Android code changed.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.android != 'false') && !(startsWith(github.head_ref || github.ref_name, 'release-please--') && (github.event.pull_request.user.login || github.actor) == 'github-actions[bot]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -47,24 +99,28 @@ jobs:
 
   test:
     name: Unit tests
+    needs: changes
     # Release-please guard: see the first job in this file.
-    if: ${{ !(startsWith(github.head_ref || github.ref_name, 'release-please--') && (github.event.pull_request.user.login || github.actor) == 'github-actions[bot]') }}
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.gradle != 'false' || needs.changes.outputs.permissions == 'true') && !(startsWith(github.head_ref || github.ref_name, 'release-please--') && (github.event.pull_request.user.login || github.actor) == 'github-actions[bot]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
       BUILDFETCH_GRADLE_REMOTE_CACHE_TOKEN: ${{ secrets.BUILDFETCH_GRADLE_REMOTE_CACHE_TOKEN }}
       ON_CI: ${{ github.ref == 'refs/heads/main' }}
+      RUN_GRADLE: ${{ needs.changes.result != 'success' || needs.changes.outputs.gradle != 'false' }}
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Verify agent tool permissions
         run: python3 scripts/test-agent-permissions.py
-      - uses: ./.github/actions/setup
+      - if: env.RUN_GRADLE == 'true'
+        uses: ./.github/actions/setup
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      - run: ./gradlew test --stacktrace
+      - if: env.RUN_GRADLE == 'true'
+        run: ./gradlew test --stacktrace
 
-      - if: always()
+      - if: always() && env.RUN_GRADLE == 'true'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: test-reports
@@ -75,8 +131,9 @@ jobs:
 
   lint:
     name: Android lint
+    needs: changes
     # Release-please guard: see the first job in this file.
-    if: ${{ !(startsWith(github.head_ref || github.ref_name, 'release-please--') && (github.event.pull_request.user.login || github.actor) == 'github-actions[bot]') }}
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.android != 'false') && !(startsWith(github.head_ref || github.ref_name, 'release-please--') && (github.event.pull_request.user.login || github.actor) == 'github-actions[bot]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

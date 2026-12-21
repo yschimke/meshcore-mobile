@@ -62,7 +62,10 @@ android {
       }
     }
   }
-  testOptions.unitTests { isIncludeAndroidResources = true }
+  testOptions.unitTests {
+    isIncludeAndroidResources = true
+    all { it.maxParallelForks = 2 }
+  }
 }
 
 dependencies {
