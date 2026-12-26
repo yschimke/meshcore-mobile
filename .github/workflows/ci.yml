@@ -4,11 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
+# Closing or merging a pull request starts a run in the same group with every job skipped. It takes
+# no runner, and it cancels the checks still running. The group uses the pull request's number
+# because a merged one's `closed` event carries main's ref.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -18,6 +22,7 @@ jobs:
   # any new module or build file runs everything). Pushes to main, manual dispatches, unreadable
   # bases and empty diffs always run everything.
   changes:
+    if: github.event.action != 'closed'
     name: CI changes
     runs-on: ubuntu-latest
     outputs:
@@ -71,7 +76,7 @@ jobs:
     name: Assemble (debug)
     needs: changes
     # Skip on release-please PRs and when `changes` says no Android code changed.
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.android != 'false') && !(startsWith(github.head_ref || github.ref_name, 'release-please--') && (github.event.pull_request.user.login || github.actor) == 'github-actions[bot]') }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && (needs.changes.result != 'success' || needs.changes.outputs.android != 'false') && !(startsWith(github.head_ref || github.ref_name, 'release-please--') && (github.event.pull_request.user.login || github.actor) == 'github-actions[bot]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -104,7 +109,7 @@ jobs:
     name: Unit tests
     needs: changes
     # Release-please guard: see the first job in this file.
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.gradle != 'false' || needs.changes.outputs.permissions == 'true') && !(startsWith(github.head_ref || github.ref_name, 'release-please--') && (github.event.pull_request.user.login || github.actor) == 'github-actions[bot]') }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && (needs.changes.result != 'success' || needs.changes.outputs.gradle != 'false' || needs.changes.outputs.permissions == 'true') && !(startsWith(github.head_ref || github.ref_name, 'release-please--') && (github.event.pull_request.user.login || github.actor) == 'github-actions[bot]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -139,7 +144,7 @@ jobs:
     name: Android lint
     needs: changes
     # Release-please guard: see the first job in this file.
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.android != 'false') && !(startsWith(github.head_ref || github.ref_name, 'release-please--') && (github.event.pull_request.user.login || github.actor) == 'github-actions[bot]') }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && (needs.changes.result != 'success' || needs.changes.outputs.android != 'false') && !(startsWith(github.head_ref || github.ref_name, 'release-please--') && (github.event.pull_request.user.login || github.actor) == 'github-actions[bot]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: '37 4 * * 0' # Sundays 04:37 UTC
   pull_request:
+    types: [opened, synchronize, reopened, closed]
     branches: [main]
     paths:
       - 'mobileBaselineProfile/**'
@@ -29,12 +30,16 @@ on:
 permissions:
   contents: read
 
+# Closing or merging a pull request starts a run in the same group with every job skipped. It takes
+# no runner, and it cancels the checks still running. The group uses the pull request's number
+# because a merged one's `closed` event carries main's ref.
 concurrency:
-  group: baseline-profiles-${{ github.event_name == 'schedule' && 'weekly' || github.head_ref || github.ref }}
+  group: baseline-profiles-${{ github.event_name == 'schedule' && 'weekly' || github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   generate:
+    if: github.event.action != 'closed'
     name: Generate ${{ matrix.name }} profile
     runs-on: ubuntu-latest
     timeout-minutes: 60
