@@ -30,6 +30,9 @@ on:
       publish:
         type: boolean
         default: false
+    secrets:
+      COO_MAVEN_TOKEN:
+        required: false
 
 permissions:
   contents: read
