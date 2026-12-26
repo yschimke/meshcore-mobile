@@ -15,8 +15,10 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storage
@@ -104,6 +106,8 @@ private val icons: Map<String, ImageVector> by lazy {
     "Wifi" to Icons.Rounded.Wifi,
     "Logout" to Icons.AutoMirrored.Rounded.Logout,
     "Message" to Icons.AutoMirrored.Rounded.Message,
+    "MoreVert" to Icons.Rounded.MoreVert,
+    "Search" to Icons.Rounded.Search,
     "Send" to Icons.AutoMirrored.Rounded.Send,
   )
 }

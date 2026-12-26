@@ -96,4 +96,10 @@
   <plurals name="route_hops">
     <item quantity="other">%1$d ฮอป</item>
   </plurals>
+  <string name="search_hint">ค้นหารายชื่อติดต่อและช่อง</string>
+  <string name="search_empty">ไม่พบผลลัพธ์สำหรับ “%1$s”</string>
+  <string name="preview_you">คุณ: %1$s</string>
+  <plurals name="unread_messages">
+    <item quantity="other">ข้อความที่ยังไม่ได้อ่าน %1$d ข้อความ</item>
+  </plurals>
 </resources>

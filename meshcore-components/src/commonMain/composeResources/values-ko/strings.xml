@@ -96,4 +96,10 @@
   <plurals name="route_hops">
     <item quantity="other">%1$d홉</item>
   </plurals>
+  <string name="search_hint">연락처 및 채널 검색</string>
+  <string name="search_empty">‘%1$s’에 대한 검색 결과가 없습니다</string>
+  <string name="preview_you">나: %1$s</string>
+  <plurals name="unread_messages">
+    <item quantity="other">읽지 않은 메시지 %1$d개</item>
+  </plurals>
 </resources>

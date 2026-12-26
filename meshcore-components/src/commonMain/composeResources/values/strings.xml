@@ -114,4 +114,11 @@
     <item quantity="one">%1$d hop</item>
     <item quantity="other">%1$d hops</item>
   </plurals>
+  <string name="search_hint">Search contacts and channels</string>
+  <string name="search_empty">No matches for “%1$s”</string>
+  <string name="preview_you">You: %1$s</string>
+  <plurals name="unread_messages">
+    <item quantity="one">%1$d unread message</item>
+    <item quantity="other">%1$d unread messages</item>
+  </plurals>
 </resources>

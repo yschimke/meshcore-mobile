@@ -97,4 +97,11 @@
     <item quantity="one">%1$d hop</item>
     <item quantity="other">%1$d hops</item>
   </plurals>
+  <string name="search_hint">Contacten en kanalen zoeken</string>
+  <string name="search_empty">Geen resultaten voor ‘%1$s’</string>
+  <string name="preview_you">Jij: %1$s</string>
+  <plurals name="unread_messages">
+    <item quantity="one">%1$d ongelezen bericht</item>
+    <item quantity="other">%1$d ongelezen berichten</item>
+  </plurals>
 </resources>

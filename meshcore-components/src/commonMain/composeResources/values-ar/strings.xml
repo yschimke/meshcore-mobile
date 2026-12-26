@@ -101,4 +101,15 @@
     <item quantity="many">%1$d قفزة</item>
     <item quantity="other">%1$d قفزة</item>
   </plurals>
+  <string name="search_hint">البحث في جهات الاتصال والقنوات</string>
+  <string name="search_empty">لا توجد نتائج لـ «%1$s»</string>
+  <string name="preview_you">أنت: %1$s</string>
+  <plurals name="unread_messages">
+    <item quantity="zero">لا رسائل غير مقروءة</item>
+    <item quantity="one">رسالة واحدة غير مقروءة</item>
+    <item quantity="two">رسالتان غير مقروءتين</item>
+    <item quantity="few">%1$d رسائل غير مقروءة</item>
+    <item quantity="many">%1$d رسالة غير مقروءة</item>
+    <item quantity="other">%1$d رسالة غير مقروءة</item>
+  </plurals>
 </resources>

@@ -1,5 +1,6 @@
 package ee.schimke.meshcore.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,6 +29,9 @@ import ee.schimke.meshcore.components.ui.DeviceBody
 import ee.schimke.meshcore.components.ui.LastMessageInfo
 import ee.schimke.meshcore.core.model.ChannelInfo
 import ee.schimke.meshcore.core.model.Contact
+import ee.schimke.meshcore.data.entity.MessageEntity
+import ee.schimke.meshcore.data.entity.MessageKind
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -176,7 +180,37 @@ fun DeviceScreen(
   }
 }
 
-/** Info about the most recent message, for the banner on the device screen. */
+/** This message for the banner, or null if its conversation isn't in the lists. */
+private fun MessageEntity.toNewMessage(
+  contacts: List<Contact>,
+  channels: List<ChannelInfo>,
+): LastMessageInfo? =
+  when (kind) {
+    MessageKind.DM ->
+      contacts
+        .firstOrNull { it.publicKey.toHex() == contactPublicKeyHex }
+        ?.let { contact ->
+          LastMessageInfo.Dm(
+            contactKeyHex = contact.publicKey.toHex(),
+            contactName = contact.name,
+            text = text,
+            snr = snr ?: 0,
+          )
+        }
+    MessageKind.CHANNEL ->
+      channels
+        .firstOrNull { it.index == channelIndex && it.name != COMMANDS_CHANNEL_NAME }
+        ?.let { channel ->
+          LastMessageInfo.Channel(
+            channelIndex = channel.index,
+            channelName = channel.name.ifBlank { null },
+            sender = senderName,
+            text = text,
+            snr = snr ?: 0,
+          )
+        }
+  }
+
 @Composable
 private fun ConnectedDevice(
   client: ee.schimke.meshcore.core.client.MeshCoreClient,
@@ -212,7 +246,7 @@ private fun ConnectedDevice(
   val deviceId by controller.connectedDeviceId.collectAsStateWithLifecycle()
   val sectionStates by
     remember(deviceId) {
-        deviceId?.let { prefs.sectionStates(it) } ?: kotlinx.coroutines.flow.flowOf(SectionStates())
+        deviceId?.let { prefs.sectionStates(it) } ?: flowOf(SectionStates())
       }
       .collectAsStateWithLifecycle(initialValue = SectionStates())
 
@@ -221,40 +255,27 @@ private fun ConnectedDevice(
   // of a full loading spinner in that case.
   var contactsRefreshing by remember { mutableStateOf(true) }
 
-  // Observe the latest message from the DB. This is populated immediately
-  // (surviving navigation) and updates whenever the persister inserts a
-  // new message, so no debounce or event-mapping needed.
-  val latestEntity by
-    remember(deviceId) {
-        deviceId?.let { repository.observeLatestMessage(it) }
-          ?: kotlinx.coroutines.flow.flowOf(null)
+  // Each conversation's latest message and unread count, from the DB: populated immediately, and
+  // updated whenever the persister inserts a message.
+  val conversations by
+    remember(repository, deviceId) {
+        deviceId?.let { repository.observeConversations(it) } ?: flowOf(emptyList())
       }
-      .collectAsStateWithLifecycle(initialValue = null)
+      .collectAsStateWithLifecycle(initialValue = emptyList())
+  val contactPreviews = remember(conversations) { conversations.contactPreviews() }
+  val channelPreviews =
+    remember(conversations, self?.name) { conversations.channelPreviews(self?.name) }
 
-  val lastMessage = latestEntity?.let { entity ->
-    when (entity.kind) {
-      ee.schimke.meshcore.data.entity.MessageKind.DM -> {
-        val keyHex = entity.contactPublicKeyHex ?: ""
-        val contact = contacts.firstOrNull { it.publicKey.toHex() == keyHex }
-        LastMessageInfo.Dm(
-          contactKeyHex = keyHex,
-          contactName = contact?.name,
-          text = entity.text,
-          snr = entity.snr ?: 0,
-        )
-      }
-      ee.schimke.meshcore.data.entity.MessageKind.CHANNEL -> {
-        val ch = channels.firstOrNull { it.index == entity.channelIndex }
-        LastMessageInfo.Channel(
-          channelIndex = entity.channelIndex ?: 0,
-          channelName = ch?.name?.ifBlank { null },
-          sender = entity.senderName,
-          text = entity.text,
-          snr = entity.snr ?: 0,
-        )
-      }
+  // The banner is for a message that hasn't been read yet, in a conversation the user can open.
+  val newMessage =
+    remember(conversations, contacts, channels) {
+      conversations
+        .filter { it.unreadCount > 0 }
+        .firstNotNullOfOrNull { it.lastMessage.toNewMessage(contacts, channels) }
     }
-  }
+
+  var search by rememberSaveable { mutableStateOf<String?>(null) }
+  BackHandler(enabled = search != null) { search = null }
 
   LaunchedEffect(client) {
     contactsRefreshing = true
@@ -279,7 +300,11 @@ private fun ConnectedDevice(
       val id = deviceId ?: return@DeviceBody
       scope.launch { prefs.setSectionExpanded(id, section, expanded) }
     },
-    lastMessage = lastMessage,
+    contactPreviews = contactPreviews,
+    channelPreviews = channelPreviews,
+    search = search,
+    onSearchChange = { search = it },
+    lastMessage = newMessage,
     onLastMessageClick = { info ->
       when (info) {
         is LastMessageInfo.Dm -> {

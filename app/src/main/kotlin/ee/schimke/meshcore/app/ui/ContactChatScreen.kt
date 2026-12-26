@@ -120,6 +120,13 @@ fun ContactChatScreen(
       }
       .collectAsStateWithLifecycle(initialValue = emptyList())
 
+  // Collected only while the screen is visible, so a message that arrives in the background stays
+  // unread until the user comes back to it.
+  val lastUnread = dbMessages.lastOrNull { !it.isRead }?.rowId
+  LaunchedEffect(deviceId, publicKeyHex, lastUnread) {
+    if (lastUnread != null) deviceId?.let { repository.markDmsRead(it, publicKeyHex) }
+  }
+
   val messages =
     remember(dbMessages, contactName) {
       dbMessages.map { entity ->

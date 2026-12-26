@@ -128,6 +128,7 @@ private fun ConnectedMeshcoreApp(
   val radio by client.radio.collectAsState()
   val contacts by client.contacts.collectAsState()
   val channels by client.channels.collectAsState()
+  var search by rememberSaveable { mutableStateOf<String?>(null) }
   var sections by remember { mutableStateOf(SectionStates()) }
   val navigator = rememberListDetailPaneScaffoldNavigator<ChatDestination>()
   var error by remember { mutableStateOf<String?>(null) }
@@ -231,6 +232,8 @@ private fun ConnectedMeshcoreApp(
       contacts = contacts,
       channels = channels,
       sectionStates = sections,
+      search = search,
+      onSearchChange = { search = it },
       onSectionExpandedChange = { section, expanded ->
         sections =
           when (section) {

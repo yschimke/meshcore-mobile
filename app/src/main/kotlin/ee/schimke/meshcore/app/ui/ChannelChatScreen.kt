@@ -2,6 +2,7 @@ package ee.schimke.meshcore.app.ui
 
 import android.util.Log
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,13 @@ fun ChannelChatScreen(
           ?: kotlinx.coroutines.flow.flowOf(emptyList())
       }
       .collectAsStateWithLifecycle(initialValue = emptyList())
+
+  // Collected only while the screen is visible, so a message that arrives in the background stays
+  // unread until the user comes back to it.
+  val lastUnread = dbMessages.lastOrNull { !it.isRead }?.rowId
+  LaunchedEffect(deviceId, channelIndex, lastUnread) {
+    if (lastUnread != null) deviceId?.let { repository.markChannelRead(it, channelIndex) }
+  }
 
   val messages =
     remember(dbMessages, selfName) {

@@ -29,6 +29,7 @@ kotlin {
       implementation(libs.kotlin.test)
       implementation(libs.testballoon.framework.core)
       implementation(libs.kotlinx.coroutines.test)
+      implementation(libs.room.testing)
       implementation(libs.room.runtime)
       implementation(libs.sqlite.bundled)
     }

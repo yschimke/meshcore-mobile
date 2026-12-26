@@ -97,4 +97,11 @@
     <item quantity="one">%1$d हॉप</item>
     <item quantity="other">%1$d हॉप</item>
   </plurals>
+  <string name="search_hint">संपर्क और चैनल खोजें</string>
+  <string name="search_empty">“%1$s” के लिए कोई नतीजा नहीं मिला</string>
+  <string name="preview_you">आप: %1$s</string>
+  <plurals name="unread_messages">
+    <item quantity="one">%1$d अपठित संदेश</item>
+    <item quantity="other">%1$d अपठित संदेश</item>
+  </plurals>
 </resources>

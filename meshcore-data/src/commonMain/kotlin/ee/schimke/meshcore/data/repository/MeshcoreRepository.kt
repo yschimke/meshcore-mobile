@@ -13,6 +13,7 @@ import ee.schimke.meshcore.core.model.SelfInfo
 import ee.schimke.meshcore.data.MeshcoreDatabase
 import ee.schimke.meshcore.data.entity.ChannelEntity
 import ee.schimke.meshcore.data.entity.ContactEntity
+import ee.schimke.meshcore.data.entity.ConversationSummary
 import ee.schimke.meshcore.data.entity.DeviceEntity
 import ee.schimke.meshcore.data.entity.DeviceStateEntity
 import ee.schimke.meshcore.data.entity.MessageDirection
@@ -287,8 +288,15 @@ class MeshcoreRepository(private val db: MeshcoreDatabase) {
   fun observeChannelMessages(deviceId: String, channelIndex: Int): Flow<List<MessageEntity>> =
     db.messageDao().observeChannelMessages(deviceId, channelIndex)
 
-  fun observeLatestMessage(deviceId: String): Flow<MessageEntity?> =
-    db.messageDao().observeLatestMessage(deviceId)
+  /** Every contact and channel with messages, the most recent first. */
+  fun observeConversations(deviceId: String): Flow<List<ConversationSummary>> =
+    db.messageDao().observeConversations(deviceId)
+
+  suspend fun markDmsRead(deviceId: String, contactKeyHex: String) =
+    db.messageDao().markDmsRead(deviceId, contactKeyHex)
+
+  suspend fun markChannelRead(deviceId: String, channelIndex: Int) =
+    db.messageDao().markChannelRead(deviceId, channelIndex)
 
   fun observeContactedKeys(deviceId: String): Flow<List<String>> =
     db.messageDao().observeContactedKeys(deviceId)
@@ -318,6 +326,7 @@ class MeshcoreRepository(private val db: MeshcoreDatabase) {
           textType = msg.textType.raw.toInt(),
           snr = msg.snr,
           pathLength = msg.pathLength,
+          isRead = false,
         ),
       )
   }
@@ -344,6 +353,7 @@ class MeshcoreRepository(private val db: MeshcoreDatabase) {
             textType = msg.textType.raw.toInt(),
             snr = msg.snr,
             pathLength = msg.pathLength,
+            isRead = false,
           ),
         )
     }

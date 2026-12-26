@@ -97,4 +97,11 @@
     <item quantity="one">%1$d atlama</item>
     <item quantity="other">%1$d atlama</item>
   </plurals>
+  <string name="search_hint">Kişilerde ve kanallarda ara</string>
+  <string name="search_empty">“%1$s” için sonuç yok</string>
+  <string name="preview_you">Siz: %1$s</string>
+  <plurals name="unread_messages">
+    <item quantity="one">%1$d okunmamış mesaj</item>
+    <item quantity="other">%1$d okunmamış mesaj</item>
+  </plurals>
 </resources>

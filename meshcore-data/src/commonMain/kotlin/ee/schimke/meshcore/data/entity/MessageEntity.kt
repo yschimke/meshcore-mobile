@@ -1,5 +1,7 @@
 package ee.schimke.meshcore.data.entity
 
+import androidx.room.ColumnInfo
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -60,4 +62,15 @@ data class MessageEntity(
   // Sent tracking
   val ackHash: Int? = null,
   val status: MessageStatus = MessageStatus.SENT,
+  // False only for a received message whose conversation hasn't been opened since. Messages saved
+  // before this column existed count as read.
+  @ColumnInfo(defaultValue = "1") val isRead: Boolean = true,
+)
+
+/** A conversation (a contact or a channel) as its latest message and how many are unread. */
+data class ConversationSummary(
+  @Embedded val lastMessage: MessageEntity,
+  val unreadCount: Int,
+  /** Timestamp of [lastMessage]; selecting it is what makes SQLite return that row. */
+  val lastTimestampEpochMs: Long,
 )

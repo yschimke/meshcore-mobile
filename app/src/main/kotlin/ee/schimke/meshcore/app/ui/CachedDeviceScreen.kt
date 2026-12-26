@@ -1,8 +1,12 @@
 package ee.schimke.meshcore.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ee.schimke.meshcore.app.di.LocalAppGraph
 import ee.schimke.meshcore.components.generated.resources.Res
@@ -35,6 +39,13 @@ fun CachedDeviceScreen(
     remember(repository, deviceId) { repository.observeChannels(deviceId) }
       .collectAsStateWithLifecycle(initialValue = emptyList())
 
+  val conversations by
+    remember(repository, deviceId) { repository.observeConversations(deviceId) }
+      .collectAsStateWithLifecycle(initialValue = emptyList())
+
+  var search by rememberSaveable { mutableStateOf<String?>(null) }
+  BackHandler(enabled = search != null) { search = null }
+
   val selfInfo = state?.toSelfInfo()
   val battery = state?.toBattery()
   val radio = state?.toRadio()
@@ -45,6 +56,11 @@ fun CachedDeviceScreen(
     radio = radio,
     contacts = contacts,
     channels = channels,
+    contactPreviews = remember(conversations) { conversations.contactPreviews() },
+    channelPreviews =
+      remember(conversations, selfInfo?.name) { conversations.channelPreviews(selfInfo?.name) },
+    search = search,
+    onSearchChange = { search = it },
     onDisconnect = null,
     onSettingsClick = null,
     onBack = onBack,

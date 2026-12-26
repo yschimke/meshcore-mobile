@@ -245,3 +245,64 @@ fun CachedDeviceBodyJapanesePreview() = cachedDevicePreview()
 )
 @Composable
 fun CachedDeviceBodyArabicPreview() = cachedDevicePreview()
+
+@Composable
+private fun DeviceBodyConversations(search: String? = null) {
+  fun at(minutes: Long) = Instant.fromEpochSeconds(1_700_000_000 + minutes * 60)
+  MeshcoreTheme {
+    DeviceBody(
+      self = previewSelf(),
+      battery = BatteryInfo(3980, 512, 4096),
+      radio = RadioSettings(869_525_000, 125_000, 10, 5),
+      contacts =
+        listOf(
+          previewContact("alice", -1, 0x11),
+          previewContact("charlie", 1, 0x22),
+          previewContact("dana", 2, 0x33),
+          previewContact("common-room", 0, 0x44, ContactType.ROOM),
+        ),
+      channels =
+        listOf(ChannelInfo(0, "Public", ByteString()), ChannelInfo(1, "Emergency", ByteString())),
+      contactPreviews =
+        mapOf(
+          previewPubKey(0x22).toHex() to
+            ConversationPreview("hey — are you on tonight?", at(30), unreadCount = 2),
+          previewPubKey(0x33).toHex() to
+            ConversationPreview("Reached the summit, heading down", at(12), isMine = true),
+        ),
+      channelPreviews =
+        mapOf(
+          1 to
+            ConversationPreview(
+              "weather check in 5",
+              at(20),
+              senderName = "eve-hq",
+              unreadCount = 120,
+            ),
+        ),
+      search = search,
+      onSearchChange = {},
+      onDisconnect = {},
+      onAppSettingsClick = {},
+    )
+  }
+}
+
+@Preview(showBackground = true, showSystemUi = true, device = Devices.PIXEL_7, name = "Light")
+@Preview(
+  showBackground = true,
+  showSystemUi = true,
+  device = Devices.PIXEL_7,
+  uiMode = 0x20,
+  name = "Dark",
+)
+@Composable
+fun DeviceBodyConversationsPreview() = DeviceBodyConversations()
+
+@Preview(showBackground = true, showSystemUi = true, device = Devices.PIXEL_7, name = "Search")
+@Composable
+fun DeviceBodySearchPreview() = DeviceBodyConversations(search = "e")
+
+@Preview(showBackground = true, showSystemUi = true, device = Devices.PIXEL_7, name = "No match")
+@Composable
+fun DeviceBodySearchEmptyPreview() = DeviceBodyConversations(search = "zulu")

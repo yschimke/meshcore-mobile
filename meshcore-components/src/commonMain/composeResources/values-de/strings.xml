@@ -97,4 +97,11 @@
     <item quantity="one">%1$d Hop</item>
     <item quantity="other">%1$d Hops</item>
   </plurals>
+  <string name="search_hint">Kontakte und Kanäle suchen</string>
+  <string name="search_empty">Keine Treffer für „%1$s“</string>
+  <string name="preview_you">Du: %1$s</string>
+  <plurals name="unread_messages">
+    <item quantity="one">%1$d ungelesene Nachricht</item>
+    <item quantity="other">%1$d ungelesene Nachrichten</item>
+  </plurals>
 </resources>

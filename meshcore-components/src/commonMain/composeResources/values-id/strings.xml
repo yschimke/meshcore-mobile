@@ -96,4 +96,10 @@
   <plurals name="route_hops">
     <item quantity="other">%1$d hop</item>
   </plurals>
+  <string name="search_hint">Cari kontak dan saluran</string>
+  <string name="search_empty">Tidak ada hasil untuk “%1$s”</string>
+  <string name="preview_you">Anda: %1$s</string>
+  <plurals name="unread_messages">
+    <item quantity="other">%1$d pesan belum dibaca</item>
+  </plurals>
 </resources>

@@ -96,4 +96,10 @@
   <plurals name="route_hops">
     <item quantity="other">%1$d 跳</item>
   </plurals>
+  <string name="search_hint">搜索联系人和频道</string>
+  <string name="search_empty">没有与“%1$s”匹配的结果</string>
+  <string name="preview_you">你：%1$s</string>
+  <plurals name="unread_messages">
+    <item quantity="other">%1$d 条未读消息</item>
+  </plurals>
 </resources>
