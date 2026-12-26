@@ -65,9 +65,9 @@ credentials, which the owner-only `www/` would answer with 404. There is no serv
 
 The connect screen lists **Your radios**: every radio this owner has connected, by name and public
 key, with its USB vendor and product ids. The web app keeps the list in `localStorage`
-(`meshcore-radios-v1`). On a Wasmo that enables its per-install services for this install name
-(the fork's `WASMO_SERVICE_APPS` allow-list, as for Terrazzo and Cadence), the list follows the
-owner to every browser they open MeshCore in. The `.wasmo` build's `app.html` loads
+(`meshcore-radios-v1`). MeshCore's server side is [`wasmo-backend/`](../wasmo-backend/README.md), which the yschimke/wasmo fork
+compiles into its server for the install named `meshcore` when its `WASMO_SERVICE_APPS` lists it. There,
+the list follows the owner to every browser they open MeshCore in. The `.wasmo` build's `app.html` loads
 `web-app/wasmo/meshcore-backend.js` in place of `meshcore.js`:
 
 1. It probes `/api/wasmo/v1/capabilities` (one longer retry if the Wasmo doesn't answer).
