@@ -151,7 +151,8 @@ fun ContactChatScreen(
     val c = client ?: return
     val recipient = contact ?: return
     val did = deviceId ?: return
-    scope.launch {
+    // Not the screen's scope: leaving mid-send must not strand the message as "Sending".
+    app.applicationScope.launch {
       val rowId =
         if (existingRowId != null) {
           repository.updateMessageStatus(existingRowId, DbMessageStatus.SENDING)

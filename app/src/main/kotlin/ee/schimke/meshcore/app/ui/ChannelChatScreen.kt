@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,14 +75,14 @@ fun ChannelChatScreen(
       }
     }
 
-  val scope = rememberCoroutineScope()
   var draft by rememberSaveable { mutableStateOf("") }
 
   /** Send (or re-send) a channel message. Returns the DB row ID. */
   fun doSend(text: String, timestamp: Instant, existingRowId: Long? = null) {
     val c = client ?: return
     val did = deviceId ?: return
-    scope.launch {
+    // Not the screen's scope: leaving mid-send must not strand the message as "Sending".
+    app.applicationScope.launch {
       // Insert placeholder immediately (or mark existing row as sending)
       val rowId =
         if (existingRowId != null) {
