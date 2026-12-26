@@ -97,6 +97,8 @@ jobs:
     permissions:
       contents: write
       packages: write
+      # Asked for by baseline-profiles.yml, which release-build.yml calls.
+      pull-requests: write
 
   release-pr-policy:
     needs: release-please
