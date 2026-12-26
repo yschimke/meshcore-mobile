@@ -13,7 +13,6 @@
   <string name="cd_send">Gönder</string>
   <string name="cd_back">Geri</string>
   <string name="device_loading">Yükleniyor…</string>
-  <string name="cd_tools">Araçlar</string>
   <string name="menu_commands">Komutlar</string>
   <string name="label_device_settings">Cihaz ayarları</string>
   <string name="cd_disconnect">Bağlantıyı kes</string>
@@ -73,8 +72,29 @@
   <string name="btn_view">Görüntüle</string>
   <string name="btn_connect">Bağlan</string>
   <string name="saved_empty">Henüz kayıtlı cihaz yok</string>
-  <string name="saved_empty_hint">BLE, USB veya TCP sekmesinden bir kez bağlanın; burada görünecektir.</string>
   <string name="saved_connected">Bağlı</string>
   <string name="saved_contacts_count">%1$d kişi</string>
   <string name="warning_cached_data">Önbelleğe alınan veriler — yenilemek için bağlanın</string>
+  <string name="btn_try_again">Yeniden dene</string>
+  <string name="status_connecting_to">%1$s cihazına bağlanılıyor…</string>
+  <string name="status_retry_in">Sonraki deneme: %1$d sn</string>
+  <string name="chat_too_long">Mesaj çok uzun</string>
+  <string name="route_direct">Doğrudan</string>
+  <string name="route_flood">Flood</string>
+  <string name="forget_title">%1$s unutulsun mu?</string>
+  <string name="forget_body">Kayıtlı kişileri ve mesaj geçmişi bu telefondan silinecek.</string>
+  <string name="btn_forget">Unut</string>
+  <string name="tab_bluetooth">Bluetooth</string>
+  <string name="btn_find_radio">Telsiz bul</string>
+  <string name="saved_empty_hint">Bir telsize bir kez bağlanın; burada görünecektir.</string>
+  <string name="tools_unavailable">Bu araç kullanılamıyor: telsiz komut kanalını kabul etmedi.</string>
+  <string name="cd_more">Diğer seçenekler</string>
+  <string name="bt_off_title">Bluetooth kapalı</string>
+  <string name="bt_off_body">Yakındaki MeshCore telsizlerini bulmak için açın.</string>
+  <string name="btn_turn_on">Aç</string>
+  <string name="btn_open_settings">Ayarları aç</string>
+  <plurals name="route_hops">
+    <item quantity="one">%1$d atlama</item>
+    <item quantity="other">%1$d atlama</item>
+  </plurals>
 </resources>

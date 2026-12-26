@@ -23,7 +23,9 @@ import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.Usb
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,28 +36,43 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ee.schimke.meshcore.app.ui.theme.MeshcoreTheme
 import ee.schimke.meshcore.components.generated.resources.Res
+import ee.schimke.meshcore.components.generated.resources.btn_cancel
 import ee.schimke.meshcore.components.generated.resources.btn_connect
+import ee.schimke.meshcore.components.generated.resources.btn_find_radio
+import ee.schimke.meshcore.components.generated.resources.btn_forget
 import ee.schimke.meshcore.components.generated.resources.btn_view
 import ee.schimke.meshcore.components.generated.resources.cd_delete
 import ee.schimke.meshcore.components.generated.resources.cd_favorite
 import ee.schimke.meshcore.components.generated.resources.cd_unfavorite
 import ee.schimke.meshcore.components.generated.resources.cd_view_cached
+import ee.schimke.meshcore.components.generated.resources.forget_body
+import ee.schimke.meshcore.components.generated.resources.forget_title
 import ee.schimke.meshcore.components.generated.resources.saved_connected
 import ee.schimke.meshcore.components.generated.resources.saved_contacts_count
 import ee.schimke.meshcore.components.generated.resources.saved_empty
 import ee.schimke.meshcore.components.generated.resources.saved_empty_hint
+import ee.schimke.meshcore.core.model.BatteryInfo
 import ee.schimke.meshcore.data.repository.SavedDevice
 import ee.schimke.meshcore.data.repository.SavedDeviceWithState
 import ee.schimke.meshcore.data.repository.SavedTransport
@@ -79,11 +96,25 @@ fun SavedDevicesPanel(
   connectedDeviceId: String? = null,
   // Developer option: null hides the "View cached" action.
   onViewCached: ((SavedDevice) -> Unit)? = null,
+  onFindRadio: (() -> Unit)? = null,
 ) {
+  // Forgetting also deletes the device's message history, so it always asks first.
+  var confirmForget by remember { mutableStateOf<SavedDevice?>(null) }
+  confirmForget?.let { device ->
+    ForgetDeviceDialog(
+      label = device.label,
+      onConfirm = {
+        confirmForget = null
+        onForget(device)
+      },
+      onDismiss = { confirmForget = null },
+    )
+  }
   if (devices.isEmpty()) {
-    SavedDevicesEmpty(modifier)
+    SavedDevicesEmpty(modifier, onFindRadio)
     return
   }
+  val forgetLabel = stringResource(Res.string.btn_forget)
   LazyColumn(
     modifier = modifier.fillMaxWidth(),
     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -94,11 +125,22 @@ fun SavedDevicesPanel(
       val dismissState = rememberSwipeToDismissBoxState()
       LaunchedEffect(dismissState.currentValue) {
         if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
-          onForget(device)
+          confirmForget = device
+          dismissState.reset()
         }
       }
       SwipeToDismissBox(
-        modifier = itemModifier,
+        // Swiping isn't possible with a screen reader; offer the same thing as an action.
+        modifier =
+          itemModifier.semantics {
+            customActions =
+              listOf(
+                CustomAccessibilityAction(forgetLabel) {
+                  confirmForget = device
+                  true
+                },
+              )
+          },
         state = dismissState,
         enableDismissFromStartToEnd = false,
         backgroundContent = {
@@ -155,7 +197,7 @@ private fun SavedDeviceRow(
     if (contactsCount > 0) stringResource(Res.string.saved_contacts_count, contactsCount) else null
   val subtitle: String = buildString {
     if (isConnected) append(connectedLabel).append(" · ")
-    val batteryStr = batteryMillivolts?.let { "%.2fV".format(it / 1000.0) }
+    val batteryStr = batteryMillivolts?.let { "${BatteryInfo(it, 0, 0).estimatePercent()}%" }
     val contactsStr = contactsLabel
     val parts = listOfNotNull(batteryStr, contactsStr)
     if (parts.isNotEmpty()) {
@@ -170,20 +212,17 @@ private fun SavedDeviceRow(
   }
   val containerColor =
     when {
-      isConnected -> MaterialTheme.colorScheme.tertiaryContainer
-      device.favorite -> MaterialTheme.colorScheme.primaryContainer
+      isConnected -> MaterialTheme.colorScheme.primaryContainer
       else -> MaterialTheme.colorScheme.surfaceContainerLow
     }
   val contentColor =
     when {
-      isConnected -> MaterialTheme.colorScheme.onTertiaryContainer
-      device.favorite -> MaterialTheme.colorScheme.onPrimaryContainer
+      isConnected -> MaterialTheme.colorScheme.onPrimaryContainer
       else -> MaterialTheme.colorScheme.onSurface
     }
   val subtleColor =
     when {
-      isConnected -> MaterialTheme.colorScheme.onTertiaryContainer
-      device.favorite -> MaterialTheme.colorScheme.onPrimaryContainer
+      isConnected -> MaterialTheme.colorScheme.onPrimaryContainer
       else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
   Card(
@@ -197,8 +236,7 @@ private fun SavedDeviceRow(
       Icon(
         imageVector = icon,
         contentDescription = null,
-        tint =
-          if (isConnected || device.favorite) contentColor else MaterialTheme.colorScheme.primary,
+        tint = if (isConnected) contentColor else MaterialTheme.colorScheme.primary,
         modifier = Modifier.size(24.dp),
       )
       Column(
@@ -222,7 +260,8 @@ private fun SavedDeviceRow(
           contentDescription =
             if (device.favorite) stringResource(Res.string.cd_unfavorite)
             else stringResource(Res.string.cd_favorite),
-          tint = subtleColor,
+          tint =
+            if (device.favorite && !isConnected) MaterialTheme.colorScheme.primary else subtleColor,
         )
       }
       if (isConnected) {
@@ -247,7 +286,27 @@ private fun SavedDeviceRow(
 }
 
 @Composable
-private fun SavedDevicesEmpty(modifier: Modifier = Modifier) {
+private fun ForgetDeviceDialog(label: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(Res.string.forget_title, label)) },
+    text = { Text(stringResource(Res.string.forget_body)) },
+    confirmButton = {
+      TextButton(
+        onClick = onConfirm,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+      ) {
+        Text(stringResource(Res.string.btn_forget))
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss) { Text(stringResource(Res.string.btn_cancel)) }
+    },
+  )
+}
+
+@Composable
+private fun SavedDevicesEmpty(modifier: Modifier = Modifier, onFindRadio: (() -> Unit)? = null) {
   Box(
     modifier = modifier.fillMaxWidth().padding(vertical = 32.dp),
     contentAlignment = Alignment.Center,
@@ -269,7 +328,12 @@ private fun SavedDevicesEmpty(modifier: Modifier = Modifier) {
         text = stringResource(Res.string.saved_empty_hint),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
       )
+      if (onFindRadio != null) {
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onFindRadio) { Text(stringResource(Res.string.btn_find_radio)) }
+      }
     }
   }
 }

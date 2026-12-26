@@ -13,7 +13,6 @@
   <string name="cd_send">发送</string>
   <string name="cd_back">返回</string>
   <string name="device_loading">加载中…</string>
-  <string name="cd_tools">工具</string>
   <string name="menu_commands">命令</string>
   <string name="label_device_settings">设备设置</string>
   <string name="cd_disconnect">断开连接</string>
@@ -73,8 +72,28 @@
   <string name="btn_view">查看</string>
   <string name="btn_connect">连接</string>
   <string name="saved_empty">尚无已保存的设备</string>
-  <string name="saved_empty_hint">从 BLE、USB 或 TCP 标签页连接一次，它就会显示在这里。</string>
   <string name="saved_connected">已连接</string>
   <string name="saved_contacts_count">%1$d 个联系人</string>
   <string name="warning_cached_data">缓存数据 — 连接以刷新</string>
+  <string name="btn_try_again">重试</string>
+  <string name="status_connecting_to">正在连接 %1$s…</string>
+  <string name="status_retry_in">%1$d 秒后重试</string>
+  <string name="chat_too_long">消息过长</string>
+  <string name="route_direct">直连</string>
+  <string name="route_flood">泛洪</string>
+  <string name="forget_title">要忘记 %1$s 吗？</string>
+  <string name="forget_body">其已保存的联系人和消息记录将从此手机中删除。</string>
+  <string name="btn_forget">忘记</string>
+  <string name="tab_bluetooth">蓝牙</string>
+  <string name="btn_find_radio">查找电台</string>
+  <string name="saved_empty_hint">连接一次电台后，它就会显示在这里。</string>
+  <string name="tools_unavailable">此工具不可用：电台未接受命令频道。</string>
+  <string name="cd_more">更多选项</string>
+  <string name="bt_off_title">蓝牙已关闭</string>
+  <string name="bt_off_body">打开蓝牙以查找附近的 MeshCore 电台。</string>
+  <string name="btn_turn_on">打开</string>
+  <string name="btn_open_settings">打开设置</string>
+  <plurals name="route_hops">
+    <item quantity="other">%1$d 跳</item>
+  </plurals>
 </resources>

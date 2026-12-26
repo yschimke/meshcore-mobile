@@ -5,6 +5,7 @@ package ee.schimke.meshcore.app.ui
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,9 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,7 +33,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -38,12 +44,18 @@ import ee.schimke.meshcore.app.ui.theme.Dimens
 import ee.schimke.meshcore.components.generated.resources.Res
 import ee.schimke.meshcore.components.generated.resources.btn_back_to_scanner
 import ee.schimke.meshcore.components.generated.resources.btn_cancel
+import ee.schimke.meshcore.components.generated.resources.btn_try_again
 import ee.schimke.meshcore.components.generated.resources.cd_back
+import ee.schimke.meshcore.components.generated.resources.cd_collapse
+import ee.schimke.meshcore.components.generated.resources.cd_expand
 import ee.schimke.meshcore.components.generated.resources.label_details
 import ee.schimke.meshcore.components.generated.resources.status_connecting
+import ee.schimke.meshcore.components.generated.resources.status_connecting_to
 import ee.schimke.meshcore.components.generated.resources.status_connection_failed
+import ee.schimke.meshcore.components.generated.resources.status_retry_in
 import ee.schimke.meshcore.components.generated.resources.status_unknown_error
 import ee.schimke.meshcore.components.generated.resources.status_waiting_radio
+import ee.schimke.meshcore.components.ui.icons.MeshIcons
 import org.jetbrains.compose.resources.stringResource
 
 // --- Connecting / Failed status view ----------------------------------------
@@ -52,9 +64,15 @@ sealed class DeviceConnectStatus {
   /**
    * [startedAtMs] is a wall-clock timestamp (System.currentTimeMillis). The connecting card
    * animates its own progress against the current time — it does NOT need periodic elapsed updates
-   * from the caller.
+   * from the caller. [deviceLabel] names the radio being connected to. With [waitingToRetry] the
+   * countdown runs to the next automatic attempt rather than to this attempt's timeout.
    */
-  data class Connecting(val startedAtMs: Long, val timeoutMs: Long) : DeviceConnectStatus()
+  data class Connecting(
+    val startedAtMs: Long,
+    val timeoutMs: Long,
+    val deviceLabel: String? = null,
+    val waitingToRetry: Boolean = false,
+  ) : DeviceConnectStatus()
 
   data class Failed(val cause: Throwable) : DeviceConnectStatus()
 }
@@ -62,8 +80,8 @@ sealed class DeviceConnectStatus {
 /**
  * Full-screen status view shown when the device screen is visible but we don't yet have a live
  * client — either because the transport is still connecting or because it failed. The failure
- * variant surfaces the exception message *and* a scrollable stack trace so the user can diagnose
- * why their radio didn't respond.
+ * variant surfaces the exception message and, when [onRetry] is non-null, a "Try again" button. The
+ * stack trace is one tap away under "Details".
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,6 +90,7 @@ fun DeviceStatusView(
   status: DeviceConnectStatus,
   onCancel: () -> Unit,
   modifier: Modifier = Modifier,
+  onRetry: (() -> Unit)? = null,
   nowMs: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
 ) {
   Scaffold(
@@ -79,10 +98,10 @@ fun DeviceStatusView(
     topBar = {
       TopAppBar(
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-        actions = {
+        navigationIcon = {
           IconButton(onClick = onCancel) {
             Icon(
-              Icons.AutoMirrored.Rounded.Logout,
+              Icons.AutoMirrored.Rounded.ArrowBack,
               contentDescription = stringResource(Res.string.cd_back),
             )
           }
@@ -91,7 +110,7 @@ fun DeviceStatusView(
           TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.surface,
             titleContentColor = MaterialTheme.colorScheme.onSurface,
-            actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
           ),
       )
     },
@@ -115,13 +134,12 @@ fun DeviceStatusView(
         when (targetStatus) {
           is DeviceConnectStatus.Connecting ->
             ConnectingCard(
-              startedAtMs = targetStatus.startedAtMs,
-              timeoutMs = targetStatus.timeoutMs,
+              status = targetStatus,
               onCancel = onCancel,
               nowMs = nowMs,
             )
           is DeviceConnectStatus.Failed ->
-            FailureCard(cause = targetStatus.cause, onRetry = onCancel)
+            FailureCard(cause = targetStatus.cause, onRetry = onRetry, onBack = onCancel)
         }
       }
     }
@@ -130,11 +148,12 @@ fun DeviceStatusView(
 
 @Composable
 private fun ConnectingCard(
-  startedAtMs: Long,
-  timeoutMs: Long,
+  status: DeviceConnectStatus.Connecting,
   onCancel: () -> Unit,
   nowMs: () -> Long,
 ) {
+  val startedAtMs = status.startedAtMs
+  val timeoutMs = status.timeoutMs
   // Drive the progress bar from inside the composable itself using
   // withFrameMillis — the caller only has to provide the wall-clock
   // start time. In preview mode the produceState coroutine returns
@@ -154,7 +173,7 @@ private fun ConnectingCard(
         }
       }
     }
-  val progress = (elapsedMs.toFloat() / timeoutMs.toFloat()).coerceIn(0f, 1f)
+  val progress = (elapsedMs.toFloat() / timeoutMs.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
   val remainingS = ((timeoutMs - elapsedMs).coerceAtLeast(0) / 1000).toInt()
   androidx.compose.material3.Surface(
     shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
@@ -172,12 +191,16 @@ private fun ConnectingCard(
         Spacer(Modifier.size(Dimens.M))
         Column(modifier = Modifier.weight(1f)) {
           Text(
-            text = stringResource(Res.string.status_connecting),
+            text =
+              status.deviceLabel?.let { stringResource(Res.string.status_connecting_to, it) }
+                ?: stringResource(Res.string.status_connecting),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
           )
           Text(
-            text = stringResource(Res.string.status_waiting_radio, remainingS),
+            text =
+              if (status.waitingToRetry) stringResource(Res.string.status_retry_in, remainingS)
+              else stringResource(Res.string.status_waiting_radio, remainingS),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
           )
@@ -197,7 +220,8 @@ private fun ConnectingCard(
 }
 
 @Composable
-private fun FailureCard(cause: Throwable, onRetry: () -> Unit) {
+private fun FailureCard(cause: Throwable, onRetry: (() -> Unit)?, onBack: () -> Unit) {
+  var detailsOpen by rememberSaveable { mutableStateOf(false) }
   val scroll = rememberScrollState()
   val stack =
     remember(cause) {
@@ -238,26 +262,50 @@ private fun FailureCard(cause: Throwable, onRetry: () -> Unit) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onErrorContainer,
       )
-      OutlinedButton(onClick = onRetry) { Text(stringResource(Res.string.btn_back_to_scanner)) }
+      FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.S)) {
+        if (onRetry != null) {
+          Button(onClick = onRetry) { Text(stringResource(Res.string.btn_try_again)) }
+        }
+        OutlinedButton(
+          onClick = onBack,
+          colors =
+            ButtonDefaults.outlinedButtonColors(
+              contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            ),
+        ) {
+          Text(stringResource(Res.string.btn_back_to_scanner))
+        }
+      }
     }
   }
-  OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+  OutlinedCard(onClick = { detailsOpen = !detailsOpen }, modifier = Modifier.fillMaxWidth()) {
     Column(modifier = Modifier.padding(12.dp)) {
-      Text(
-        text = stringResource(Res.string.label_details),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      Spacer(Modifier.size(Dimens.XS))
-      Text(
-        text = stack,
-        style =
-          MaterialTheme.typography.bodySmall.copy(
-            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-          ),
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.fillMaxWidth().height(280.dp).verticalScroll(scroll),
-      )
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+          text = stringResource(Res.string.label_details),
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.weight(1f),
+        )
+        Icon(
+          imageVector = if (detailsOpen) MeshIcons.ExpandLess else MeshIcons.ExpandMore,
+          contentDescription =
+            stringResource(if (detailsOpen) Res.string.cd_collapse else Res.string.cd_expand),
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      if (detailsOpen) {
+        Spacer(Modifier.size(Dimens.XS))
+        Text(
+          text = stack,
+          style =
+            MaterialTheme.typography.bodySmall.copy(
+              fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            ),
+          color = MaterialTheme.colorScheme.onSurface,
+          modifier = Modifier.fillMaxWidth().height(280.dp).verticalScroll(scroll),
+        )
+      }
     }
   }
 }

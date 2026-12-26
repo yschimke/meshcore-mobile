@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ee.schimke.meshcore.app.connection.ConnectionUiState
@@ -17,6 +18,7 @@ import ee.schimke.meshcore.components.generated.resources.contact_type_room
 import ee.schimke.meshcore.components.ui.ChatBody
 import ee.schimke.meshcore.components.ui.ChatMessage
 import ee.schimke.meshcore.components.ui.MessageStatus
+import ee.schimke.meshcore.components.ui.summaryLabel
 import ee.schimke.meshcore.core.model.ContactType
 import ee.schimke.meshcore.data.entity.MessageDirection
 import ee.schimke.meshcore.data.entity.MessageStatus as DbMessageStatus
@@ -50,8 +52,10 @@ fun ContactChatScreen(
   val contactName = contact?.name ?: publicKeyHex.take(12)
   val requiresLogin = contact?.type == ContactType.ROOM || contact?.type == ContactType.REPEATER
 
-  // Login state for rooms/repeaters
-  var loggedIn by remember { mutableStateOf(false) }
+  // Login state for rooms/repeaters. Kept for the connection, so reopening a room doesn't ask
+  // again.
+  val loggedInContacts by controller.loggedInContacts.collectAsStateWithLifecycle()
+  val loggedIn = publicKeyHex in loggedInContacts
   var loginDialogState by remember { mutableStateOf<LoginDialogState?>(null) }
   val scope = rememberCoroutineScope()
 
@@ -84,7 +88,7 @@ fun ContactChatScreen(
             client?.login(contact.publicKey, password) ?: error("Not connected")
           }
           if (result.isSuccess) {
-            loggedIn = true
+            controller.markLoggedIn(publicKeyHex)
             loginDialogState = null
             Log.d(TAG, "Login success for ${publicKeyHex.take(12)}")
           } else {
@@ -137,17 +141,42 @@ fun ContactChatScreen(
       }
     }
 
-  var draft by remember { mutableStateOf("") }
+  var draft by rememberSaveable { mutableStateOf("") }
   val chatEnabled = client != null && contact != null && (!requiresLogin || loggedIn)
 
-  val subtitle = contact?.let {
-    buildString {
-      append(it.type.name)
-      append(" · ")
-      append(if (it.isFlood) "flood" else "${it.pathLength} hops")
-      if (requiresLogin) {
-        append(" · ")
-        append(if (loggedIn) "joined" else "not joined")
+  val subtitle = contact?.summaryLabel()
+
+  /** Send (or re-send) a direct message. It shows as "Sending" until the radio accepts it. */
+  fun doSend(text: String, timestamp: Instant, existingRowId: Long? = null) {
+    val c = client ?: return
+    val recipient = contact ?: return
+    val did = deviceId ?: return
+    // Not the screen's scope: leaving mid-send must not strand the message as "Sending".
+    app.applicationScope.launch {
+      val rowId =
+        if (existingRowId != null) {
+          repository.updateMessageStatus(existingRowId, DbMessageStatus.SENDING)
+          existingRowId
+        } else {
+          repository.insertSentDm(
+            deviceId = did,
+            contactKeyHex = publicKeyHex,
+            text = text,
+            timestamp = timestamp,
+            ackHash = null,
+            status = DbMessageStatus.SENDING,
+          )
+        }
+      val result = runCatching {
+        c.sendText(recipient = recipient.publicKey, text = text, timestamp = timestamp)
+      }
+      if (result.isFailure) {
+        Log.e(TAG, "DM send failed: ${result.exceptionOrNull()?.message}", result.exceptionOrNull())
+        repository.updateMessageStatus(rowId, DbMessageStatus.FAILED)
+      } else {
+        val ack = result.getOrNull()
+        Log.d(TAG, "DM send ok: ackHash=${ack?.ackHash} flood=${ack?.isFlood}")
+        repository.updateMessageStatusAndAck(rowId, DbMessageStatus.SENT, ack?.ackHash)
       }
     }
   }
@@ -164,34 +193,7 @@ fun ContactChatScreen(
         draft = ""
         val now = Clock.System.now()
         Log.d(TAG, "DM sending to ${publicKeyHex.take(12)}: '$text'")
-        scope.launch {
-          val result = runCatching {
-            client.sendText(
-              recipient = contact.publicKey,
-              text = text,
-              timestamp = now,
-            )
-          }
-          val ack = result.getOrNull()
-          if (result.isFailure) {
-            Log.e(
-              TAG,
-              "DM send failed: ${result.exceptionOrNull()?.message}",
-              result.exceptionOrNull(),
-            )
-          } else {
-            Log.d(TAG, "DM send ok: ackHash=${ack?.ackHash} flood=${ack?.isFlood}")
-          }
-          repository.insertSentDm(
-            deviceId = deviceId,
-            contactKeyHex = publicKeyHex,
-            text = text,
-            timestamp = now,
-            ackHash = ack?.ackHash,
-            status = if (result.isSuccess) DbMessageStatus.SENT else DbMessageStatus.FAILED,
-          )
-          Log.d(TAG, "DM persisted to Room")
-        }
+        doSend(text, now)
       } else {
         Log.w(
           TAG,
@@ -201,5 +203,13 @@ fun ContactChatScreen(
     },
     onBack = onBack,
     inputEnabled = chatEnabled,
+    onRetry =
+      if (chatEnabled) {
+        { msg ->
+          msg.id.removePrefix("msg-").toLongOrNull()?.let { rowId ->
+            doSend(msg.text, msg.timestamp, existingRowId = rowId)
+          }
+        }
+      } else null,
   )
 }

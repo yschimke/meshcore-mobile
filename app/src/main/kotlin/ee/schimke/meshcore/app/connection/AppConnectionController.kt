@@ -55,7 +55,15 @@ class AppConnectionController(
   private val _warnings = MutableStateFlow<List<String>>(emptyList())
   val warnings: StateFlow<List<String>> = _warnings.asStateFlow()
 
+  private val _loggedInContacts = MutableStateFlow<Set<String>>(emptySet())
+
+  /** Public keys (hex) of the rooms and repeaters logged in to during this connection. */
+  val loggedInContacts: StateFlow<Set<String>> = _loggedInContacts.asStateFlow()
+
   private val connectTimeoutMs: Long = 20_000L
+
+  /** Repeats the user's latest connect request, for [retry]. */
+  @Volatile private var lastRequest: (() -> Unit)? = null
 
   @Volatile private var inFlight: Job? = null
   @Volatile private var currentAttempt: Attempt? = null
@@ -74,6 +82,7 @@ class AppConnectionController(
                 ConnectionUiState.Failed(
                   cause = ms.cause,
                   deviceLabel = currentAttempt?.label ?: currentLabel(),
+                  canRetry = lastRequest != null,
                 )
             }
           }
@@ -92,6 +101,7 @@ class AppConnectionController(
 
   private suspend fun onConnected(ms: ManagerState.Connected) {
     retryCount = 0
+    _loggedInContacts.value = emptySet()
     val attempt = currentAttempt
     if (attempt == null) {
       _state.value = ConnectionUiState.Connected(ms.client)
@@ -113,6 +123,7 @@ class AppConnectionController(
   fun requestConnect(request: ConnectionRequest) {
     Log.d(TAG, "requestConnect: ${request.label} (state: ${_state.value::class.simpleName})")
     retryCount = 0
+    lastRequest = { requestConnect(request) }
     inFlight?.cancel()
     inFlight = scope.launch {
       val resolved =
@@ -129,6 +140,8 @@ class AppConnectionController(
   }
 
   fun requestReconnect(saved: SavedDevice) {
+    retryCount = 0
+    lastRequest = { requestReconnect(saved) }
     inFlight?.cancel()
     if (saved.transport is SavedTransport.Usb) {
       // USB needs the runtime permission flow from the USB tab; it can't be
@@ -137,6 +150,7 @@ class AppConnectionController(
         ConnectionUiState.Failed(
           cause = IllegalStateException("USB devices must be reconnected from the USB tab."),
           deviceLabel = saved.label,
+          canRetry = false,
         )
       return
     }
@@ -171,6 +185,16 @@ class AppConnectionController(
         Log.d(TAG, "disconnect during cancel failed", t)
       }
     }
+  }
+
+  /** Try the last connection again after it failed. */
+  fun retry() {
+    if (_state.value is ConnectionUiState.Failed) lastRequest?.invoke()
+  }
+
+  /** Remember a successful login, so that reopening the conversation doesn't ask again. */
+  fun markLoggedIn(publicKeyHex: String) {
+    _loggedInContacts.value = _loggedInContacts.value + publicKeyHex
   }
 
   fun dismissError() {

@@ -13,7 +13,6 @@
   <string name="cd_send">Wyślij</string>
   <string name="cd_back">Wstecz</string>
   <string name="device_loading">Ładowanie…</string>
-  <string name="cd_tools">Narzędzia</string>
   <string name="menu_commands">Polecenia</string>
   <string name="label_device_settings">Ustawienia urządzenia</string>
   <string name="cd_disconnect">Rozłącz</string>
@@ -73,8 +72,31 @@
   <string name="btn_view">Pokaż</string>
   <string name="btn_connect">Połącz</string>
   <string name="saved_empty">Brak zapisanych urządzeń</string>
-  <string name="saved_empty_hint">Połącz się raz z karty BLE, USB lub TCP, a pojawi się tutaj.</string>
   <string name="saved_connected">Połączono</string>
   <string name="saved_contacts_count">Kontakty: %1$d</string>
   <string name="warning_cached_data">Dane z pamięci podręcznej — połącz, aby odświeżyć</string>
+  <string name="btn_try_again">Spróbuj ponownie</string>
+  <string name="status_connecting_to">Łączenie z %1$s…</string>
+  <string name="status_retry_in">Następna próba za %1$d s</string>
+  <string name="chat_too_long">Wiadomość jest za długa</string>
+  <string name="route_direct">Bezpośrednio</string>
+  <string name="route_flood">Flood</string>
+  <string name="forget_title">Zapomnieć %1$s?</string>
+  <string name="forget_body">Zapisane kontakty i historia wiadomości zostaną usunięte z tego telefonu.</string>
+  <string name="btn_forget">Zapomnij</string>
+  <string name="tab_bluetooth">Bluetooth</string>
+  <string name="btn_find_radio">Znajdź radio</string>
+  <string name="saved_empty_hint">Połącz się raz z radiem, a pojawi się tutaj.</string>
+  <string name="tools_unavailable">To narzędzie jest niedostępne: radio nie przyjęło kanału poleceń.</string>
+  <string name="cd_more">Więcej opcji</string>
+  <string name="bt_off_title">Bluetooth jest wyłączony</string>
+  <string name="bt_off_body">Włącz go, aby znaleźć radia MeshCore w pobliżu.</string>
+  <string name="btn_turn_on">Włącz</string>
+  <string name="btn_open_settings">Otwórz ustawienia</string>
+  <plurals name="route_hops">
+    <item quantity="one">%1$d skok</item>
+    <item quantity="few">%1$d skoki</item>
+    <item quantity="many">%1$d skoków</item>
+    <item quantity="other">%1$d skoku</item>
+  </plurals>
 </resources>

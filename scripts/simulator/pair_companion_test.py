@@ -59,12 +59,12 @@ try:
     sim.cmd("permissions", policy="grant")
     sim.cmd("wait", until="still", ms=5000)
     shot("first-launch")
-    check("first launch shows the scanner", "BLE" in sim.texts(), sim.texts()[:20])
+    check("first launch shows the scanner", "Bluetooth" in sim.texts(), sim.texts()[:20])
     check("bluetooth adapter on by default", sim.cmd("bluetooth", op="status").get("enabled"))
 
     # 1. The radio comes into range; the app's scan finds it.
     radio.attach(sim)
-    sim.cmd("tap", text="BLE")
+    sim.cmd("tap", text="Bluetooth")
     sim.cmd("wait", until="still", ms=3000)
     if sim.cmd("find", text="Grant permission").get("nodes"):
         shot("permission-gate")

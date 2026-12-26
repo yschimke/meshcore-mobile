@@ -39,6 +39,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.android.ActivityKey
+import ee.schimke.meshcore.app.connection.ConnectionUiState
 import ee.schimke.meshcore.app.di.AppGraph
 import ee.schimke.meshcore.app.di.LocalAppGraph
 import ee.schimke.meshcore.app.ui.AppSettingsScreen
@@ -88,7 +89,10 @@ private fun MeshcoreAppUi() {
       LaunchedEffect(Unit) {
         val fav = app.repository.observeFavorite().first()
         if (fav == null) {
-          backStack.add(ScannerRoute)
+          // Nothing will reconnect by itself, so don't restore a screen that is empty without a
+          // connection. Runs again when the activity is recreated: leave a live connection alone.
+          val idle = app.connectionController.state.value is ConnectionUiState.Idle
+          if (idle && backStack.last().needsConnection) backStack.showHome(ScannerRoute)
         }
       }
 
@@ -120,10 +124,8 @@ private fun MeshcoreAppUi() {
           entryProvider {
             entry<DeviceRoute>(metadata = DeviceListPaneMetadata) {
               DeviceScreen(
-                onDisconnected = {
-                  // Push scanner on top so user can reconnect
-                  if (backStack.lastOrNull() !is ScannerRoute) backStack.add(ScannerRoute)
-                },
+                onDisconnected = { backStack.showHome(ScannerRoute) },
+                onOpenAppSettings = { backStack.add(AppSettingsRoute) },
                 developerMode = developerMode,
                 onNavigateToContact = { contact ->
                   backStack.openConversation(ContactRoute(contact.publicKey.toHex()))
@@ -139,10 +141,7 @@ private fun MeshcoreAppUi() {
             }
             entry<ScannerRoute> {
               ScannerScreen(
-                onConnect = {
-                  // Pop back to device screen
-                  while (backStack.lastOrNull() is ScannerRoute) backStack.removeLastOrNull()
-                },
+                onConnect = { backStack.showHome(DeviceRoute) },
                 developerMode = developerMode,
                 onViewCachedDevice = { deviceId -> backStack.add(CachedDeviceRoute(deviceId)) },
                 onOpenSettings = { backStack.add(AppSettingsRoute) },

@@ -207,6 +207,7 @@ fun DeviceStatusConnectingPreview() {
         DeviceConnectStatus.Connecting(
           startedAtMs = previewStartedAtMs,
           timeoutMs = 20_000L,
+          deviceLabel = "MeshCore-ABCD",
         ),
       onCancel = {},
       nowMs = { previewNowMs },
@@ -234,6 +235,7 @@ fun DeviceStatusFailedPreview() {
       title = "Connection failed",
       status = DeviceConnectStatus.Failed(cause),
       onCancel = {},
+      onRetry = {},
     )
   }
 }

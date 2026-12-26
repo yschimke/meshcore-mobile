@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.*
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -51,7 +53,9 @@ import ee.schimke.meshcore.components.generated.resources.chat_status_failed
 import ee.schimke.meshcore.components.generated.resources.chat_status_failed_retry
 import ee.schimke.meshcore.components.generated.resources.chat_status_sending
 import ee.schimke.meshcore.components.generated.resources.chat_status_sent
+import ee.schimke.meshcore.components.generated.resources.chat_too_long
 import ee.schimke.meshcore.components.ui.icons.MeshIcons
+import ee.schimke.meshcore.core.protocol.MeshCoreConstants
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.stringResource
 
@@ -140,7 +144,7 @@ fun ChatBubble(message: ChatMessage, modifier: Modifier = Modifier, onRetry: (()
   val textColor =
     if (message.isMine) MaterialTheme.colorScheme.onPrimaryContainer
     else MaterialTheme.colorScheme.onSurface
-  val subtleColor = textColor.copy(alpha = 0.55f)
+  val subtleColor = textColor.copy(alpha = 0.75f)
   val shape =
     RoundedCornerShape(
       topStart = 12.dp,
@@ -234,7 +238,8 @@ fun ChatBubble(message: ChatMessage, modifier: Modifier = Modifier, onRetry: (()
                   else subtleColor,
                 modifier =
                   if (status == MessageStatus.Failed && onRetry != null)
-                    Modifier.clickable(onClick = onRetry)
+                    Modifier.clickable(role = Role.Button, onClick = onRetry)
+                      .minimumInteractiveComponentSize()
                   else Modifier,
               )
             }
@@ -253,7 +258,14 @@ fun ChatBubble(message: ChatMessage, modifier: Modifier = Modifier, onRetry: (()
   }
 }
 
-/** Chat input bar with text field and send button. */
+/** Share of the byte limit a draft may use before the counter appears. */
+private const val COUNTER_THRESHOLD = 0.75f
+
+/**
+ * Chat input bar with text field and send button. The radio carries at most [maxBytes] UTF-8 bytes
+ * per message, so a counter appears as the draft gets close and a longer draft can't be sent (it
+ * could only ever fail).
+ */
 @Composable
 fun ChatInput(
   value: String,
@@ -262,7 +274,12 @@ fun ChatInput(
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
   placeholder: String = stringResource(Res.string.chat_hint_message),
+  maxBytes: Int = MeshCoreConstants.MAX_TEXT_PAYLOAD_BYTES,
 ) {
+  // Senders trim the draft, so count what would actually be sent.
+  val usedBytes = remember(value) { value.trim().encodeToByteArray().size }
+  val tooLong = usedBytes > maxBytes
+  val canSend = enabled && value.isNotBlank() && !tooLong
   var enterPressed by remember { mutableStateOf(false) }
   var enterMaySubmit by remember { mutableStateOf(false) }
   Row(
@@ -276,9 +293,19 @@ fun ChatInput(
       placeholder = {
         Text(if (enabled) placeholder else stringResource(Res.string.chat_not_connected))
       },
-      singleLine = true,
+      maxLines = 4,
+      isError = tooLong,
+      supportingText =
+        if (usedBytes >= maxBytes * COUNTER_THRESHOLD) {
+          {
+            val count = "$usedBytes/$maxBytes"
+            Text(
+              if (tooLong) stringResource(Res.string.chat_too_long) + " · " + count else count,
+            )
+          }
+        } else null,
       keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-      keyboardActions = KeyboardActions(onSend = { if (enabled && value.isNotBlank()) onSend() }),
+      keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() }),
       modifier =
         Modifier.weight(1f)
           .onFocusChanged {
@@ -289,8 +316,8 @@ fun ChatInput(
           }
           .onPreviewKeyEvent { event ->
             // Consume both halves of a hardware Enter gesture; submit on release so holding
-            // Enter cannot send repeated messages. Consume modified Enter too: this single-line
-            // editor otherwise forwards it to the IME Send action.
+            // Enter cannot send repeated messages. Consume modified Enter too: the field wraps
+            // long drafts but messages have no line breaks to type.
             val modified =
               event.isShiftPressed ||
                 event.isCtrlPressed ||
@@ -300,10 +327,9 @@ fun ChatInput(
             if (event.key == Key.Enter) {
               if (event.type == KeyEventType.KeyDown && !enterPressed) {
                 enterPressed = true
-                enterMaySubmit = !modified && enabled && value.isNotBlank()
+                enterMaySubmit = !modified && canSend
               } else if (event.type == KeyEventType.KeyUp) {
-                val submit =
-                  enterPressed && enterMaySubmit && !modified && enabled && value.isNotBlank()
+                val submit = enterPressed && enterMaySubmit && !modified && canSend
                 enterPressed = false
                 enterMaySubmit = false
                 if (submit) onSend()
@@ -314,12 +340,12 @@ fun ChatInput(
       shape = RoundedCornerShape(24.dp),
     )
     Spacer(Modifier.size(8.dp))
-    IconButton(onClick = onSend, enabled = enabled && value.isNotBlank()) {
+    IconButton(onClick = onSend, enabled = canSend) {
       Icon(
         imageVector = MeshIcons.Send,
         contentDescription = stringResource(Res.string.cd_send),
         tint =
-          if (enabled && value.isNotBlank()) MaterialTheme.colorScheme.primary
+          if (canSend) MaterialTheme.colorScheme.primary
           else MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }

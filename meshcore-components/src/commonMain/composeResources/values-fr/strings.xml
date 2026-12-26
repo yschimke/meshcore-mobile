@@ -13,7 +13,6 @@
   <string name="cd_send">Envoyer</string>
   <string name="cd_back">Retour</string>
   <string name="device_loading">Chargement…</string>
-  <string name="cd_tools">Outils</string>
   <string name="menu_commands">Commandes</string>
   <string name="label_device_settings">Paramètres de l’appareil</string>
   <string name="cd_disconnect">Déconnecter</string>
@@ -73,8 +72,30 @@
   <string name="btn_view">Afficher</string>
   <string name="btn_connect">Se connecter</string>
   <string name="saved_empty">Aucun appareil enregistré pour le moment</string>
-  <string name="saved_empty_hint">Connectez-vous une fois depuis l’onglet BLE, USB ou TCP et il apparaîtra ici.</string>
   <string name="saved_connected">Connecté</string>
   <string name="saved_contacts_count">%1$d contacts</string>
   <string name="warning_cached_data">Données en cache — connectez-vous pour actualiser</string>
+  <string name="btn_try_again">Réessayer</string>
+  <string name="status_connecting_to">Connexion à %1$s…</string>
+  <string name="status_retry_in">Prochain essai dans %1$d s</string>
+  <string name="chat_too_long">Message trop long</string>
+  <string name="route_direct">Direct</string>
+  <string name="route_flood">Diffusion</string>
+  <string name="forget_title">Oublier %1$s ?</string>
+  <string name="forget_body">Ses contacts enregistrés et l’historique des messages seront supprimés de ce téléphone.</string>
+  <string name="btn_forget">Oublier</string>
+  <string name="tab_bluetooth">Bluetooth</string>
+  <string name="btn_find_radio">Rechercher une radio</string>
+  <string name="saved_empty_hint">Connectez-vous une fois à une radio et elle apparaîtra ici.</string>
+  <string name="tools_unavailable">Cet outil n’est pas disponible : la radio n’a pas accepté de canal de commandes.</string>
+  <string name="cd_more">Plus d’options</string>
+  <string name="bt_off_title">Le Bluetooth est désactivé</string>
+  <string name="bt_off_body">Activez-le pour trouver les radios MeshCore à proximité.</string>
+  <string name="btn_turn_on">Activer</string>
+  <string name="btn_open_settings">Ouvrir les paramètres</string>
+  <plurals name="route_hops">
+    <item quantity="one">%1$d saut</item>
+    <item quantity="many">%1$d sauts</item>
+    <item quantity="other">%1$d sauts</item>
+  </plurals>
 </resources>

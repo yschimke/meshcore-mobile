@@ -13,7 +13,6 @@
   <string name="cd_send">Verzenden</string>
   <string name="cd_back">Terug</string>
   <string name="device_loading">Laden…</string>
-  <string name="cd_tools">Hulpmiddelen</string>
   <string name="menu_commands">Opdrachten</string>
   <string name="label_device_settings">Apparaatinstellingen</string>
   <string name="cd_disconnect">Verbinding verbreken</string>
@@ -73,8 +72,29 @@
   <string name="btn_view">Bekijken</string>
   <string name="btn_connect">Verbinden</string>
   <string name="saved_empty">Nog geen opgeslagen apparaten</string>
-  <string name="saved_empty_hint">Maak één keer verbinding via het tabblad BLE, USB of TCP en het verschijnt hier.</string>
   <string name="saved_connected">Verbonden</string>
   <string name="saved_contacts_count">%1$d contacten</string>
   <string name="warning_cached_data">Gegevens in cache — maak verbinding om te vernieuwen</string>
+  <string name="btn_try_again">Opnieuw proberen</string>
+  <string name="status_connecting_to">Verbinden met %1$s…</string>
+  <string name="status_retry_in">Volgende poging over %1$d s</string>
+  <string name="chat_too_long">Bericht te lang</string>
+  <string name="route_direct">Direct</string>
+  <string name="route_flood">Flood</string>
+  <string name="forget_title">%1$s vergeten?</string>
+  <string name="forget_body">De opgeslagen contacten en berichtgeschiedenis worden van deze telefoon verwijderd.</string>
+  <string name="btn_forget">Vergeten</string>
+  <string name="tab_bluetooth">Bluetooth</string>
+  <string name="btn_find_radio">Radio zoeken</string>
+  <string name="saved_empty_hint">Maak één keer verbinding met een radio en die verschijnt hier.</string>
+  <string name="tools_unavailable">Dit hulpmiddel is niet beschikbaar: de radio accepteerde geen opdrachtkanaal.</string>
+  <string name="cd_more">Meer opties</string>
+  <string name="bt_off_title">Bluetooth staat uit</string>
+  <string name="bt_off_body">Zet het aan om MeshCore-radio’s in de buurt te vinden.</string>
+  <string name="btn_turn_on">Aanzetten</string>
+  <string name="btn_open_settings">Instellingen openen</string>
+  <plurals name="route_hops">
+    <item quantity="one">%1$d hop</item>
+    <item quantity="other">%1$d hops</item>
+  </plurals>
 </resources>

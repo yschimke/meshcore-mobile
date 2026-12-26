@@ -13,7 +13,6 @@
   <string name="cd_send">إرسال</string>
   <string name="cd_back">رجوع</string>
   <string name="device_loading">جارٍ التحميل…</string>
-  <string name="cd_tools">أدوات</string>
   <string name="menu_commands">الأوامر</string>
   <string name="label_device_settings">إعدادات الجهاز</string>
   <string name="cd_disconnect">قطع الاتصال</string>
@@ -73,8 +72,33 @@
   <string name="btn_view">عرض</string>
   <string name="btn_connect">اتصال</string>
   <string name="saved_empty">لا توجد أجهزة محفوظة بعد</string>
-  <string name="saved_empty_hint">اتصل مرة واحدة من علامة تبويب BLE أو USB أو TCP وسيظهر هنا.</string>
   <string name="saved_connected">متصل</string>
   <string name="saved_contacts_count">%1$d جهة اتصال</string>
   <string name="warning_cached_data">بيانات مخزّنة مؤقتًا — اتصل للتحديث</string>
+  <string name="btn_try_again">إعادة المحاولة</string>
+  <string name="status_connecting_to">جارٍ الاتصال بـ %1$s…</string>
+  <string name="status_retry_in">المحاولة التالية خلال %1$d ث</string>
+  <string name="chat_too_long">الرسالة طويلة جدًا</string>
+  <string name="route_direct">مباشر</string>
+  <string name="route_flood">بث شامل</string>
+  <string name="forget_title">هل تريد نسيان %1$s؟</string>
+  <string name="forget_body">ستُحذف جهات الاتصال المحفوظة وسجل الرسائل الخاص به من هذا الهاتف.</string>
+  <string name="btn_forget">نسيان</string>
+  <string name="tab_bluetooth">بلوتوث</string>
+  <string name="btn_find_radio">البحث عن جهاز راديو</string>
+  <string name="saved_empty_hint">اتصل بجهاز راديو مرة واحدة وسيظهر هنا.</string>
+  <string name="tools_unavailable">هذه الأداة غير متاحة: لم يقبل جهاز الراديو قناة أوامر.</string>
+  <string name="cd_more">المزيد من الخيارات</string>
+  <string name="bt_off_title">البلوتوث متوقف</string>
+  <string name="bt_off_body">شغّله للعثور على أجهزة راديو MeshCore القريبة.</string>
+  <string name="btn_turn_on">تشغيل</string>
+  <string name="btn_open_settings">فتح الإعدادات</string>
+  <plurals name="route_hops">
+    <item quantity="zero">%1$d قفزة</item>
+    <item quantity="one">قفزة واحدة</item>
+    <item quantity="two">قفزتان</item>
+    <item quantity="few">%1$d قفزات</item>
+    <item quantity="many">%1$d قفزة</item>
+    <item quantity="other">%1$d قفزة</item>
+  </plurals>
 </resources>

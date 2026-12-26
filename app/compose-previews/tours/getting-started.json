@@ -1,17 +1,17 @@
 {
   "name": "getting-started",
-  "description": "Cold launch lands on the scanner (no favourite device), open the BLE transport tab with its runtime-permission gate, then go back to the saved devices tab. USB and TCP are developer options, so the tour stays on the tabs everyone sees.",
+  "description": "Cold launch with nothing saved lands on the Bluetooth tab with its runtime-permission gate; look at the saved devices tab, then go back to Bluetooth. USB and TCP are developer options, so the tour stays on the tabs everyone sees.",
   "steps": [
-    {
-      "label": "ble transport tab",
-      "click": {
-        "text": "BLE"
-      }
-    },
     {
       "label": "saved devices tab",
       "click": {
         "text": "Saved"
+      }
+    },
+    {
+      "label": "bluetooth tab",
+      "click": {
+        "text": "Bluetooth"
       }
     }
   ]

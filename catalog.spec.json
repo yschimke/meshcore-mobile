@@ -182,22 +182,27 @@
         {
           "componentId": "Scanner/BlePermission",
           "preview": "ScannerBlePermissionPreview",
-          "caption": "Scanner, BLE tab — permission request panel."
+          "caption": "Scanner, Bluetooth tab — permission request panel."
+        },
+        {
+          "componentId": "Scanner/BluetoothOff",
+          "preview": "ScannerBluetoothOffPreview",
+          "caption": "Scanner, Bluetooth tab — the phone's Bluetooth is off."
         },
         {
           "componentId": "Scanner/BleEmpty",
           "preview": "ScannerBleEmptyPreview",
-          "caption": "Scanner, BLE tab — scanning, nothing found yet."
+          "caption": "Scanner, Bluetooth tab — scanning, nothing found yet."
         },
         {
           "componentId": "Scanner/BleFew",
           "preview": "ScannerBleFewPreview",
-          "caption": "Scanner, BLE tab — a couple of discovered devices."
+          "caption": "Scanner, Bluetooth tab — a couple of discovered devices."
         },
         {
           "componentId": "Scanner/BleMany",
           "preview": "ScannerBleManyPreview",
-          "caption": "Scanner, BLE tab — a long, scrolling result list."
+          "caption": "Scanner, Bluetooth tab — a long, scrolling result list."
         },
         {
           "componentId": "Scanner/UsbEmpty",

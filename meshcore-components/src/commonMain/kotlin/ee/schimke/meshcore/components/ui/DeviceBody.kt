@@ -45,14 +45,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import ee.schimke.meshcore.components.generated.resources.Res
+import ee.schimke.meshcore.components.generated.resources.cd_back
 import ee.schimke.meshcore.components.generated.resources.cd_collapse
 import ee.schimke.meshcore.components.generated.resources.cd_disconnect
 import ee.schimke.meshcore.components.generated.resources.cd_dismiss
 import ee.schimke.meshcore.components.generated.resources.cd_expand
+import ee.schimke.meshcore.components.generated.resources.cd_more
 import ee.schimke.meshcore.components.generated.resources.cd_new_message
-import ee.schimke.meshcore.components.generated.resources.cd_tools
+import ee.schimke.meshcore.components.generated.resources.cd_settings
 import ee.schimke.meshcore.components.generated.resources.device_loading
 import ee.schimke.meshcore.components.generated.resources.empty_channels
 import ee.schimke.meshcore.components.generated.resources.empty_repeaters
@@ -106,8 +109,9 @@ sealed class LastMessageInfo {
 }
 
 /**
- * The Device screen. The top bar's Tools menu holds "Commands" (only with [developerMode]) and
- * "Device settings" (only when [onSettingsClick] is non-null); with neither it is not shown.
+ * The Device screen. The top bar's menu holds "Device settings", "Commands" (only with
+ * [developerMode]), the app's own "Settings" and "Disconnect"; an entry whose callback is null is
+ * left out. [onBack] adds a back arrow, for a device shown without a connection.
  */
 @Composable
 fun DeviceBody(
@@ -115,7 +119,7 @@ fun DeviceBody(
   battery: BatteryInfo?,
   radio: RadioSettings?,
   contacts: List<Contact>,
-  onDisconnect: () -> Unit,
+  onDisconnect: (() -> Unit)?,
   modifier: Modifier = Modifier,
   contactsLoading: Boolean = false,
   contactsRefreshing: Boolean = false,
@@ -128,6 +132,8 @@ fun DeviceBody(
   onChannelClick: (ChannelInfo) -> Unit = {},
   onCommandsClick: () -> Unit = {},
   onSettingsClick: (() -> Unit)? = {},
+  onAppSettingsClick: (() -> Unit)? = null,
+  onBack: (() -> Unit)? = null,
   developerMode: Boolean = false,
   warnings: List<String> = emptyList(),
   onDismissWarning: (String) -> Unit = {},
@@ -153,43 +159,20 @@ fun DeviceBody(
             }
           }
         },
-        actions = {
-          var toolsMenuOpen by remember { mutableStateOf(false) }
-          if (developerMode || onSettingsClick != null)
-            Box {
-              IconButton(onClick = { toolsMenuOpen = true }) {
-                Icon(
-                  imageVector = MeshIcons.Terminal,
-                  contentDescription = stringResource(Res.string.cd_tools),
-                )
-              }
-              DropdownMenu(expanded = toolsMenuOpen, onDismissRequest = { toolsMenuOpen = false }) {
-                if (developerMode) {
-                  DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.menu_commands)) },
-                    leadingIcon = { Icon(MeshIcons.Terminal, contentDescription = null) },
-                    onClick = {
-                      toolsMenuOpen = false
-                      onCommandsClick()
-                    },
-                  )
-                }
-                if (onSettingsClick != null) {
-                  DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.label_device_settings)) },
-                    leadingIcon = { Icon(MeshIcons.Settings, contentDescription = null) },
-                    onClick = {
-                      toolsMenuOpen = false
-                      onSettingsClick()
-                    },
-                  )
-                }
-              }
+        navigationIcon = {
+          if (onBack != null) {
+            IconButton(onClick = onBack) {
+              Icon(MeshIcons.ArrowBack, contentDescription = stringResource(Res.string.cd_back))
             }
-          IconButton(onClick = onDisconnect) {
-            Icon(
-              imageVector = MeshIcons.Logout,
-              contentDescription = stringResource(Res.string.cd_disconnect),
+          }
+        },
+        actions = {
+          if (onDisconnect != null || onSettingsClick != null || developerMode) {
+            DeviceMenu(
+              onCommandsClick = if (developerMode) onCommandsClick else null,
+              onSettingsClick = onSettingsClick,
+              onAppSettingsClick = onAppSettingsClick,
+              onDisconnect = onDisconnect,
             )
           }
         },
@@ -391,6 +374,54 @@ fun DeviceBody(
   }
 }
 
+/**
+ * The top bar's overflow menu. Every action is labelled; a null callback leaves its entry out. When
+ * "Disconnect" is the only action (desktop and web), it is a plain button instead of a menu of one.
+ */
+@Composable
+private fun DeviceMenu(
+  onCommandsClick: (() -> Unit)?,
+  onSettingsClick: (() -> Unit)?,
+  onAppSettingsClick: (() -> Unit)?,
+  onDisconnect: (() -> Unit)?,
+) {
+  if (
+    onDisconnect != null &&
+      onCommandsClick == null &&
+      onSettingsClick == null &&
+      onAppSettingsClick == null
+  ) {
+    IconButton(onClick = onDisconnect) {
+      Icon(MeshIcons.Logout, contentDescription = stringResource(Res.string.cd_disconnect))
+    }
+    return
+  }
+  var open by remember { mutableStateOf(false) }
+  Box {
+    IconButton(onClick = { open = true }) {
+      Icon(MeshIcons.MoreVert, contentDescription = stringResource(Res.string.cd_more))
+    }
+    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+      @Composable
+      fun Entry(label: String, icon: ImageVector, onClick: (() -> Unit)?) {
+        if (onClick == null) return
+        DropdownMenuItem(
+          text = { Text(label) },
+          leadingIcon = { Icon(icon, contentDescription = null) },
+          onClick = {
+            open = false
+            onClick()
+          },
+        )
+      }
+      Entry(stringResource(Res.string.label_device_settings), MeshIcons.Router, onSettingsClick)
+      Entry(stringResource(Res.string.menu_commands), MeshIcons.Terminal, onCommandsClick)
+      Entry(stringResource(Res.string.cd_settings), MeshIcons.Settings, onAppSettingsClick)
+      Entry(stringResource(Res.string.cd_disconnect), MeshIcons.Logout, onDisconnect)
+    }
+  }
+}
+
 @Composable
 private fun LoadingPlaceholder(text: String) {
   Box(
@@ -487,7 +518,10 @@ private fun WarningBanner(text: String, onDismiss: () -> Unit) {
     color = MaterialTheme.colorScheme.tertiaryContainer,
     modifier = Modifier.fillMaxWidth(),
   ) {
-    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+      modifier = Modifier.padding(start = 12.dp, end = 4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
       Icon(
         imageVector = MeshIcons.WarningAmber,
         contentDescription = null,
@@ -499,9 +533,9 @@ private fun WarningBanner(text: String, onDismiss: () -> Unit) {
         text = text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onTertiaryContainer,
-        modifier = Modifier.weight(1f),
+        modifier = Modifier.weight(1f).padding(vertical = 12.dp),
       )
-      IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
+      IconButton(onClick = onDismiss) {
         Icon(
           imageVector = MeshIcons.Close,
           contentDescription = stringResource(Res.string.cd_dismiss),

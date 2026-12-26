@@ -42,6 +42,9 @@ import ee.schimke.meshcore.components.generated.resources.contact_type_room
 import ee.schimke.meshcore.components.generated.resources.contact_type_sensor
 import ee.schimke.meshcore.components.generated.resources.label_device
 import ee.schimke.meshcore.components.generated.resources.label_no_contacts
+import ee.schimke.meshcore.components.generated.resources.route_direct
+import ee.schimke.meshcore.components.generated.resources.route_flood
+import ee.schimke.meshcore.components.generated.resources.route_hops
 import ee.schimke.meshcore.components.ui.icons.MeshIcons
 import ee.schimke.meshcore.core.model.BatteryInfo
 import ee.schimke.meshcore.core.model.ChannelInfo
@@ -49,6 +52,7 @@ import ee.schimke.meshcore.core.model.Contact
 import ee.schimke.meshcore.core.model.ContactType
 import ee.schimke.meshcore.core.model.RadioSettings
 import ee.schimke.meshcore.core.model.SelfInfo
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -217,6 +221,18 @@ private fun Contact.typeLabel(): String =
     else -> stringResource(Res.string.contact_type_contact)
   }
 
+/** How messages reach this contact: "Direct", "2 hops", or "Flood" when no route is known. */
+@Composable
+private fun Contact.routeLabel(): String =
+  when {
+    isFlood -> stringResource(Res.string.route_flood)
+    pathLength == 0 -> stringResource(Res.string.route_direct)
+    else -> pluralStringResource(Res.plurals.route_hops, pathLength, pathLength)
+  }
+
+/** One-line summary of a contact, e.g. "Repeater · 2 hops". */
+@Composable fun Contact.summaryLabel(): String = typeLabel() + " · " + routeLabel()
+
 /**
  * Display-only row for a single contact. Uses a filled card with a leading type icon in a tinted
  * circle so contact kinds are distinguishable at a glance.
@@ -262,12 +278,7 @@ fun ContactRow(contact: Contact, modifier: Modifier = Modifier, onClick: (() -> 
           color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-          text =
-            buildString {
-              append(typeLabel)
-              append(" · ")
-              append(if (contact.isFlood) "flood" else "${contact.pathLength} hops")
-            },
+          text = contact.summaryLabel(),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

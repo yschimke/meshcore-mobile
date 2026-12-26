@@ -19,7 +19,6 @@
   <string name="cd_send">Send</string>
   <string name="cd_back">Back</string>
   <string name="device_loading">Loading…</string>
-  <string name="cd_tools">Tools</string>
   <string name="menu_commands">Commands</string>
   <string name="label_device_settings">Device Settings</string>
   <string name="cd_disconnect">Disconnect</string>
@@ -79,7 +78,6 @@
   <string name="btn_view">View</string>
   <string name="btn_connect">Connect</string>
   <string name="saved_empty">No saved devices yet</string>
-  <string name="saved_empty_hint">Connect once from the BLE, USB or TCP tab and it will appear here.</string>
   <string name="saved_connected">Connected</string>
   <string name="saved_contacts_count">%1$d contacts</string>
   <string name="warning_cached_data">Cached data — connect to refresh</string>
@@ -94,4 +92,26 @@
   <string name="app_settings_developer_mode">Developer options</string>
   <string name="app_settings_developer_mode_desc">USB and TCP transports, all BLE devices, the Commands console and cached device views</string>
   <string name="list_detail_placeholder">Select a channel or contact to start chatting</string>
+  <string name="btn_try_again">Try again</string>
+  <string name="status_connecting_to">Connecting to %1$s…</string>
+  <string name="status_retry_in">Next try in %1$ds</string>
+  <string name="chat_too_long">Message too long</string>
+  <string name="route_direct">Direct</string>
+  <string name="route_flood">Flood</string>
+  <string name="forget_title">Forget %1$s?</string>
+  <string name="forget_body">Its saved contacts and message history will be deleted from this phone.</string>
+  <string name="btn_forget">Forget</string>
+  <string name="tab_bluetooth">Bluetooth</string>
+  <string name="btn_find_radio">Find a radio</string>
+  <string name="saved_empty_hint">Connect to a radio once and it will appear here.</string>
+  <string name="tools_unavailable">This tool isn’t available: the radio didn’t accept a commands channel.</string>
+  <string name="cd_more">More options</string>
+  <string name="bt_off_title">Bluetooth is off</string>
+  <string name="bt_off_body">Turn it on to find MeshCore radios nearby.</string>
+  <string name="btn_turn_on">Turn on</string>
+  <string name="btn_open_settings">Open settings</string>
+  <plurals name="route_hops">
+    <item quantity="one">%1$d hop</item>
+    <item quantity="other">%1$d hops</item>
+  </plurals>
 </resources>

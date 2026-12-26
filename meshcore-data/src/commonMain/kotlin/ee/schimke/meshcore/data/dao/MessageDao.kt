@@ -56,6 +56,9 @@ interface MessageDao {
   )
   suspend fun failInterruptedSends(deviceId: String)
 
+  @Query("UPDATE message SET status = 'FAILED' WHERE direction = 'SENT' AND status = 'SENDING'")
+  suspend fun failAllInterruptedSends()
+
   @Query(
     """
         SELECT * FROM message

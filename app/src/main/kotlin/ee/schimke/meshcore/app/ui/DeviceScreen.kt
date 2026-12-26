@@ -1,12 +1,18 @@
 package ee.schimke.meshcore.app.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ee.schimke.meshcore.app.connection.ConnectionUiState
 import ee.schimke.meshcore.app.di.LocalAppGraph
@@ -16,6 +22,7 @@ import ee.schimke.meshcore.components.generated.resources.status_connection_fail
 import ee.schimke.meshcore.components.generated.resources.title_connecting
 import ee.schimke.meshcore.components.generated.resources.title_disconnecting
 import ee.schimke.meshcore.components.generated.resources.title_retrying
+import ee.schimke.meshcore.components.generated.resources.tools_unavailable
 import ee.schimke.meshcore.components.ui.COMMANDS_CHANNEL_NAME
 import ee.schimke.meshcore.components.ui.DeviceBody
 import ee.schimke.meshcore.components.ui.LastMessageInfo
@@ -24,7 +31,17 @@ import ee.schimke.meshcore.core.model.Contact
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** Channel name used for the device commands interface. */
+/** How long to wait for the start-up auto-reconnect before showing the device list instead. */
+private const val AUTO_RECONNECT_GRACE_MS = 1_500L
+
+/**
+ * Waits [durationMs] of time on screen. Counting frames rather than using `delay` pauses the wait
+ * while the app is in the background, and lets a rendered tour of the app get past it.
+ */
+private suspend fun awaitFramesFor(durationMs: Long) {
+  val start = withFrameMillis { it }
+  while (withFrameMillis { it } - start < durationMs) Unit
+}
 
 /**
  * Returns the existing commands channel, or creates one on the first empty slot. Returns the
@@ -68,22 +85,29 @@ fun DeviceScreen(
   onNavigateToChannel: (ChannelInfo) -> Unit = {},
   onNavigateToCommands: (ChannelInfo) -> Unit = {},
   onNavigateToSettings: (ChannelInfo) -> Unit = {},
+  onOpenAppSettings: () -> Unit = {},
 ) {
   val controller = LocalAppGraph.current.connectionController
   val uiState by controller.state.collectAsStateWithLifecycle()
 
   // Track whether we've seen an active connection attempt so we
   // don't navigate to the scanner on the brief initial Idle before
-  // auto-reconnect kicks in.
-  var hasEngaged by remember { mutableStateOf(false) }
+  // auto-reconnect kicks in. Saved, so it survives a conversation being
+  // opened on top of this screen.
+  var hasEngaged by rememberSaveable { mutableStateOf(false) }
 
   LaunchedEffect(uiState) {
     when (uiState) {
       is ConnectionUiState.Connecting,
       is ConnectionUiState.Retrying,
+      is ConnectionUiState.Failed,
       is ConnectionUiState.Connected -> hasEngaged = true
-      is ConnectionUiState.Idle -> if (hasEngaged) onDisconnected()
-      else -> {}
+      is ConnectionUiState.Idle -> {
+        // Auto-reconnect runs once per process, so on a relaunch into a live
+        // process nothing may be coming: don't wait for it forever.
+        if (!hasEngaged) awaitFramesFor(AUTO_RECONNECT_GRACE_MS)
+        onDisconnected()
+      }
     }
   }
 
@@ -97,6 +121,7 @@ fun DeviceScreen(
         onNavigateToChannel = onNavigateToChannel,
         onNavigateToCommands = onNavigateToCommands,
         onNavigateToSettings = onNavigateToSettings,
+        onOpenAppSettings = onOpenAppSettings,
       )
     is ConnectionUiState.Connecting ->
       DeviceStatusView(
@@ -106,38 +131,48 @@ fun DeviceScreen(
           DeviceConnectStatus.Connecting(
             startedAtMs = s.startedAtMs,
             timeoutMs = s.timeoutMs,
+            deviceLabel = s.deviceLabel,
           ),
       )
-    is ConnectionUiState.Retrying ->
+    is ConnectionUiState.Retrying -> {
+      val waitingSinceMs = remember(s) { System.currentTimeMillis() }
       DeviceStatusView(
         title = stringResource(Res.string.title_retrying, s.attempt, s.maxAttempts),
         onCancel = { controller.cancel() },
         status =
           DeviceConnectStatus.Connecting(
-            startedAtMs = System.currentTimeMillis(),
-            timeoutMs = s.nextRetryAtMs - System.currentTimeMillis(),
+            startedAtMs = waitingSinceMs,
+            timeoutMs = s.nextRetryAtMs - waitingSinceMs,
+            deviceLabel = s.deviceLabel,
+            waitingToRetry = true,
           ),
       )
+    }
     is ConnectionUiState.Failed ->
       DeviceStatusView(
         title = stringResource(Res.string.status_connection_failed),
         onCancel = { controller.dismissError() },
         status = DeviceConnectStatus.Failed(s.cause),
+        onRetry = if (s.canRetry) ({ controller.retry() }) else null,
       )
-    ConnectionUiState.Idle -> {
-      // Render the connecting shell transiently while we're
-      // about to be popped by the LaunchedEffect above, so the
-      // user never sees a flash of blank screen.
-      DeviceStatusView(
-        title = stringResource(Res.string.title_disconnecting),
-        onCancel = { onDisconnected() },
-        status =
-          DeviceConnectStatus.Connecting(
-            startedAtMs = System.currentTimeMillis() - 20_000L,
-            timeoutMs = 20_000L,
-          ),
-      )
-    }
+    ConnectionUiState.Idle ->
+      if (hasEngaged) {
+        // Render the connecting shell transiently while we're
+        // about to be popped by the LaunchedEffect above, so the
+        // user never sees a flash of blank screen.
+        DeviceStatusView(
+          title = stringResource(Res.string.title_disconnecting),
+          onCancel = { onDisconnected() },
+          status =
+            DeviceConnectStatus.Connecting(
+              startedAtMs = System.currentTimeMillis() - 20_000L,
+              timeoutMs = 20_000L,
+            ),
+        )
+      } else {
+        // Launching: nothing is known yet, so don't claim to be connecting.
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {}
+      }
   }
 }
 
@@ -151,6 +186,7 @@ private fun ConnectedDevice(
   onNavigateToChannel: (ChannelInfo) -> Unit,
   onNavigateToCommands: (ChannelInfo) -> Unit,
   onNavigateToSettings: (ChannelInfo) -> Unit,
+  onOpenAppSettings: () -> Unit,
 ) {
   val app = LocalAppGraph.current
   val controller = app.connectionController
@@ -163,6 +199,16 @@ private fun ConnectedDevice(
   val channels by client.channels.collectAsStateWithLifecycle()
   val warnings by controller.warnings.collectAsStateWithLifecycle()
   val scope = rememberCoroutineScope()
+  val toolsUnavailable = stringResource(Res.string.tools_unavailable)
+  // Commands and Device settings both talk over the commands channel.
+  fun openTool(navigate: (ChannelInfo) -> Unit) {
+    scope.launch {
+      val channel = ensureCommandsChannel(client, channels)
+      if (channel != null) navigate(channel)
+      else if (toolsUnavailable !in controller.warnings.value)
+        controller.addWarning(toolsUnavailable)
+    }
+  }
   val deviceId by controller.connectedDeviceId.collectAsStateWithLifecycle()
   val sectionStates by
     remember(deviceId) {
@@ -248,18 +294,9 @@ private fun ConnectedDevice(
     },
     onContactClick = onNavigateToContact,
     onChannelClick = onNavigateToChannel,
-    onCommandsClick = {
-      scope.launch {
-        val ch = ensureCommandsChannel(client, channels)
-        if (ch != null) onNavigateToCommands(ch)
-      }
-    },
-    onSettingsClick = {
-      scope.launch {
-        val ch = ensureCommandsChannel(client, channels)
-        if (ch != null) onNavigateToSettings(ch)
-      }
-    },
+    onCommandsClick = { openTool(onNavigateToCommands) },
+    onSettingsClick = { openTool(onNavigateToSettings) },
+    onAppSettingsClick = onOpenAppSettings,
     onDisconnect = onDisconnect,
     developerMode = developerMode,
     warnings = warnings,

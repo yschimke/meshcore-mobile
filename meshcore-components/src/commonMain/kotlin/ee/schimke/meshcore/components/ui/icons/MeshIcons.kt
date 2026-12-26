@@ -1070,6 +1070,43 @@ object MeshIcons {
       }
       .build()
   }
+  val MoreVert: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "Rounded.MoreVert",
+        defaultWidth = 24.0.dp,
+        defaultHeight = 24.0.dp,
+        viewportWidth = 24.0f,
+        viewportHeight = 24.0f,
+      )
+      .apply {
+        addPath(
+          pathFillType = PathFillType.NonZero,
+          fill = SolidColor(Color.Black),
+          pathData =
+            listOf(
+              PathNode.MoveTo(12.0f, 8.0f),
+              PathNode.RelativeCurveTo(1.1f, 0.0f, 2.0f, -0.9f, 2.0f, -2.0f),
+              PathNode.RelativeReflectiveCurveTo(-0.9f, -2.0f, -2.0f, -2.0f),
+              PathNode.RelativeReflectiveCurveTo(-2.0f, 0.9f, -2.0f, 2.0f),
+              PathNode.RelativeReflectiveCurveTo(0.9f, 2.0f, 2.0f, 2.0f),
+              PathNode.Close,
+              PathNode.MoveTo(12.0f, 10.0f),
+              PathNode.RelativeCurveTo(-1.1f, 0.0f, -2.0f, 0.9f, -2.0f, 2.0f),
+              PathNode.RelativeReflectiveCurveTo(0.9f, 2.0f, 2.0f, 2.0f),
+              PathNode.RelativeReflectiveCurveTo(2.0f, -0.9f, 2.0f, -2.0f),
+              PathNode.RelativeReflectiveCurveTo(-0.9f, -2.0f, -2.0f, -2.0f),
+              PathNode.Close,
+              PathNode.MoveTo(12.0f, 16.0f),
+              PathNode.RelativeCurveTo(-1.1f, 0.0f, -2.0f, 0.9f, -2.0f, 2.0f),
+              PathNode.RelativeReflectiveCurveTo(0.9f, 2.0f, 2.0f, 2.0f),
+              PathNode.RelativeReflectiveCurveTo(2.0f, -0.9f, 2.0f, -2.0f),
+              PathNode.RelativeReflectiveCurveTo(-0.9f, -2.0f, -2.0f, -2.0f),
+              PathNode.Close,
+            ),
+        )
+      }
+      .build()
+  }
   val Send: ImageVector by lazy {
     ImageVector.Builder(
         name = "AutoMirrored.Rounded.Send",

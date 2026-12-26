@@ -81,12 +81,8 @@ jobs:
         app/build/outputs/apk/debug/app-debug.apk
         --out build/simulator/pair-companion
       # `android-simulator check`: the CLI's common checks, into the same report and summary.
-      # Every check but `navigation`, which fails on a real bug: with no radio in range, Back on
-      # the BLE scan tab opens a "Disconnecting / Connecting… Waiting for the radio to respond"
-      # screen instead of returning to the first screen. Drop the --only once that is fixed.
       common-checks: true
       apk: app/build/outputs/apk/debug/app-debug.apk
-      check-args: --only firstFrame,recreate,darkTheme,fontScale,rightToLeft,offline,notifications,unhandledIntents,deniedPermissions,ignoredPermissions
 
   # The check to require: the tests' own checks only exist when they run (and are named after the
   # reusable workflow's job), this one reports on every PR.

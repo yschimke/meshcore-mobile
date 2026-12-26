@@ -11,6 +11,7 @@ import ee.schimke.meshcore.core.model.ReceivedDirectMessage
 import ee.schimke.meshcore.core.model.SelfInfo
 import ee.schimke.meshcore.core.protocol.TextType
 import ee.schimke.meshcore.data.MeshcoreDatabase
+import ee.schimke.meshcore.data.entity.MessageStatus
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -150,6 +151,32 @@ val MeshcoreRepositoryTest by testSuite {
         repo.insertReceivedDm("ble:aa", msg, contactHex) // duplicate
 
         assertEquals(1, repo.getRecentMessages("ble:aa").size, "duplicate DM should be ignored")
+      }
+
+      test("interrupted sends become failed on every device and settled sends are kept") {
+        val contactHex = pubKey(0x99).toHex()
+        val sends =
+          listOf(
+            Triple("ble:aa", MessageStatus.SENDING, MessageStatus.FAILED),
+            Triple("usb:bb", MessageStatus.SENDING, MessageStatus.FAILED),
+            Triple("ble:aa", MessageStatus.SENT, MessageStatus.SENT),
+          )
+        repo.upsertDevice("ble:aa", "Node", SavedTransport.Ble("aa", null))
+        repo.upsertDevice("usb:bb", "Other", SavedTransport.Ble("bb", null))
+        sends.forEachIndexed { index, (deviceId, status, _) ->
+          val timestamp = Instant.fromEpochSeconds(1_000L + index)
+          repo.insertSentDm(deviceId, contactHex, "message $index", timestamp, null, status)
+        }
+
+        repo.failInterruptedSends()
+
+        val statuses =
+          listOf("ble:aa", "usb:bb")
+            .flatMap { repo.getRecentMessages(it) }
+            .associate { it.text to it.status }
+        sends.forEachIndexed { index, (_, _, expected) ->
+          assertEquals(expected, statuses["message $index"])
+        }
       }
     }
 }
