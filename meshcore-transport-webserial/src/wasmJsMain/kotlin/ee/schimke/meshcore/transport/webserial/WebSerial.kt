@@ -17,6 +17,13 @@ object WebSerial {
   fun requestPort(usbVendorId: Int? = null, usbProductId: Int? = null): SerialPortRequest =
     SerialPortRequest(request(usbVendorId ?: -1, usbProductId ?: -1))
 
+  /** Calls [onConnect] each time a port this page may open is plugged in, until closed. */
+  fun onPortPluggedIn(onConnect: () -> Unit): AutoCloseable {
+    if (!isSupported) return AutoCloseable {}
+    val handle = listen(onConnect)
+    return AutoCloseable { unlisten(handle) }
+  }
+
   /** Ports this browser already granted to the page; they connect without a picker. */
   suspend fun grantedPorts(): List<SerialPort> {
     if (!isSupported) return emptyList()
@@ -25,10 +32,9 @@ object WebSerial {
   }
 }
 
-class SerialPortRequest internal constructor(private val promise: Promise<JsAny>) {
-  suspend fun awaitPort(): SerialPort = SerialPort(promise.await())
-
-  suspend fun awaitConnection(): SerialConnection = awaitPort().connection()
+class SerialPortRequest internal constructor(private val promise: Promise<JsAny?>) {
+  /** Null when the person closed the picker without choosing a port. */
+  suspend fun awaitPort(): SerialPort? = promise.await<JsAny?>()?.let(::SerialPort)
 }
 
 /** A browser serial port the page may open; its USB ids are absent for non-USB ports. */
@@ -65,11 +71,25 @@ private class BrowserSerialConnection(private val handle: JsAny) : SerialConnect
 
 private fun supported(): Boolean = js("globalThis.isSecureContext && 'serial' in navigator")
 
-private fun request(vendorId: Int, productId: Int): Promise<JsAny> =
+private fun request(vendorId: Int, productId: Int): Promise<JsAny?> =
   js(
     """navigator.serial.requestPort(vendorId < 0 ? {} : {filters: [productId < 0
-      ? {usbVendorId: vendorId} : {usbVendorId: vendorId, usbProductId: productId}]})""",
+      ? {usbVendorId: vendorId} : {usbVendorId: vendorId, usbProductId: productId}]}).catch(error => {
+      if (error?.name === 'NotFoundError') return null;
+      throw error;
+    })""",
   )
+
+private fun listen(onConnect: () -> Unit): JsAny =
+  js(
+    """(() => {
+    const abort = new AbortController();
+    navigator.serial.addEventListener?.('connect', () => onConnect(), {signal: abort.signal});
+    return abort;
+  })()""",
+  )
+
+private fun unlisten(handle: JsAny): Unit = js("handle.abort()")
 
 private fun grantedPortsArray(): Promise<JsAny> =
   js("navigator.serial.getPorts ? navigator.serial.getPorts() : Promise.resolve([])")

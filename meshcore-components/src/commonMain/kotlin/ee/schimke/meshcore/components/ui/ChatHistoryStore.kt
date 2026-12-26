@@ -4,7 +4,7 @@ import ee.schimke.meshcore.core.model.ReceivedChannelMessage
 import ee.schimke.meshcore.core.model.ReceivedDirectMessage
 import kotlinx.coroutines.flow.Flow
 
-/** Optional host-owned history. Browser sessions can continue to use in-memory messages. */
+/** Optional host-owned history. Without one, messages last as long as the connection. */
 interface ChatHistoryStore {
   fun messages(destination: ChatDestination): Flow<List<ChatMessage>>
 

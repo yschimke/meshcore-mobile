@@ -44,6 +44,7 @@ val wasmoVersion =
 val wasmoAppDirectory =
   tasks.register<Sync>("wasmoAppDirectory") {
     val version = wasmoVersion
+    val release = appVersion
     inputs.property("version", version)
     into(layout.buildDirectory.dir("wasmo/dir/meshcore.wasmo"))
     from("wasmo/wasmo-manifest.toml") { expand("version" to version) }
@@ -74,7 +75,9 @@ val wasmoAppDirectory =
                 "  <link rel=\"manifest\" href=\"/manifest.webmanifest\">\n" +
                 "  <link rel=\"icon\" href=\"/icon-192.png\">\n" +
                 "  <link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">\n" +
-                "  <meta name=\"theme-color\" content=\"#006a60\">",
+                "  <meta name=\"theme-color\" content=\"#006a60\">\n" +
+                // meshcore-backend.js compares this with the latest release.
+                "  <meta name=\"meshcore-version\" content=\"$release\">",
             )
         }
         name = "app.html"
