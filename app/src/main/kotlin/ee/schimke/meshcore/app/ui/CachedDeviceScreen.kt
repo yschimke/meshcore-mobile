@@ -45,7 +45,9 @@ fun CachedDeviceScreen(
     radio = radio,
     contacts = contacts,
     channels = channels,
-    onDisconnect = onBack,
+    onDisconnect = null,
+    onSettingsClick = null,
+    onBack = onBack,
     warnings =
       if (state != null) listOf(stringResource(Res.string.warning_cached_data)) else emptyList(),
   )

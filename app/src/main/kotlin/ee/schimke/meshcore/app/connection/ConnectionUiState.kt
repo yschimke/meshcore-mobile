@@ -24,7 +24,12 @@ sealed class ConnectionUiState {
 
   data class Connected(val client: MeshCoreClient) : ConnectionUiState()
 
-  data class Failed(val cause: Throwable, val deviceLabel: String?) : ConnectionUiState()
+  /** [canRetry] is false when repeating the attempt unchanged can't help. */
+  data class Failed(
+    val cause: Throwable,
+    val deviceLabel: String?,
+    val canRetry: Boolean = true,
+  ) : ConnectionUiState()
 
   /** Pausing before the next automatic reconnect attempt. */
   data class Retrying(

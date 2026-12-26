@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.SignalCellular0Bar
 import androidx.compose.material.icons.filled.SignalCellular4Bar
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.BluetoothDisabled
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeviceUnknown
 import androidx.compose.material.icons.rounded.Info
@@ -41,13 +42,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import ee.schimke.meshcore.components.generated.resources.Res
+import ee.schimke.meshcore.components.generated.resources.bt_off_body
+import ee.schimke.meshcore.components.generated.resources.bt_off_title
+import ee.schimke.meshcore.components.generated.resources.btn_open_settings
+import ee.schimke.meshcore.components.generated.resources.btn_turn_on
 import ee.schimke.meshcore.core.protocol.MeshCoreConstants
+import org.jetbrains.compose.resources.stringResource
 
 /** Display-only row so [BleDeviceList] can be previewed without Kable types. */
 data class BleDeviceRow(val identifier: String, val name: String?, val rssi: Int)
@@ -163,11 +171,51 @@ fun ScanStatusBar(
   }
 }
 
+/** Shown in place of the scan list while the phone's Bluetooth is off. */
+@Composable
+fun BluetoothOffPanel(onTurnOn: () -> Unit, modifier: Modifier = Modifier) {
+  ElevatedCard(
+    modifier = modifier.fillMaxWidth(),
+    colors =
+      CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+  ) {
+    Column(
+      modifier = Modifier.padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+          imageVector = Icons.Rounded.BluetoothDisabled,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
+        Spacer(Modifier.size(8.dp))
+        Text(
+          text = stringResource(Res.string.bt_off_title),
+          style = MaterialTheme.typography.titleMedium,
+          color = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
+      }
+      Text(
+        text = stringResource(Res.string.bt_off_body),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onTertiaryContainer,
+      )
+      Button(onClick = onTurnOn) { Text(stringResource(Res.string.btn_turn_on)) }
+    }
+  }
+}
+
+/**
+ * Asks for the Nearby devices permission. Android stops showing its dialog after two refusals; pass
+ * [onOpenSettings] then, and the button opens the app's settings instead of doing nothing.
+ */
 @Composable
 fun BlePermissionPanel(
   lastResult: Map<String, Boolean>?,
   onRequest: () -> Unit,
   modifier: Modifier = Modifier,
+  onOpenSettings: (() -> Unit)? = null,
 ) {
   ElevatedCard(
     modifier = modifier.fillMaxWidth(),
@@ -196,18 +244,12 @@ fun BlePermissionPanel(
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onTertiaryContainer,
       )
-      lastResult?.let { res ->
-        val missing = res.filterValues { !it }.keys
-        if (missing.isNotEmpty()) {
-          Text(
-            text = "Still missing: ${missing.joinToString { it.substringAfterLast('.') }}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onTertiaryContainer,
-          )
+      if (onOpenSettings != null) {
+        Button(onClick = onOpenSettings) { Text(stringResource(Res.string.btn_open_settings)) }
+      } else {
+        Button(onClick = onRequest) {
+          Text(if (lastResult == null) "Grant permission" else "Try again")
         }
-      }
-      Button(onClick = onRequest) {
-        Text(if (lastResult == null) "Grant permission" else "Try again")
       }
     }
   }
@@ -307,7 +349,7 @@ private fun BleDeviceRowCard(
 
 @Composable
 fun BlePairingTipBanner(modifier: Modifier = Modifier) {
-  var dismissed by remember { mutableStateOf(false) }
+  var dismissed by rememberSaveable { mutableStateOf(false) }
   AnimatedVisibility(
     visible = !dismissed,
     enter = expandVertically() + fadeIn(),
@@ -335,7 +377,7 @@ fun BlePairingTipBanner(modifier: Modifier = Modifier) {
           color = MaterialTheme.colorScheme.onPrimaryContainer,
           modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = { dismissed = true }, modifier = Modifier.size(32.dp)) {
+        IconButton(onClick = { dismissed = true }) {
           Icon(
             imageVector = Icons.Rounded.Close,
             contentDescription = "Dismiss",

@@ -13,7 +13,6 @@
   <string name="cd_send">Senden</string>
   <string name="cd_back">Zurück</string>
   <string name="device_loading">Wird geladen…</string>
-  <string name="cd_tools">Werkzeuge</string>
   <string name="menu_commands">Befehle</string>
   <string name="label_device_settings">Geräteeinstellungen</string>
   <string name="cd_disconnect">Trennen</string>
@@ -73,8 +72,29 @@
   <string name="btn_view">Anzeigen</string>
   <string name="btn_connect">Verbinden</string>
   <string name="saved_empty">Noch keine gespeicherten Geräte</string>
-  <string name="saved_empty_hint">Verbinde dich einmal über den Tab BLE, USB oder TCP, dann erscheint es hier.</string>
   <string name="saved_connected">Verbunden</string>
   <string name="saved_contacts_count">%1$d Kontakte</string>
   <string name="warning_cached_data">Zwischengespeicherte Daten — zum Aktualisieren verbinden</string>
+  <string name="btn_try_again">Erneut versuchen</string>
+  <string name="status_connecting_to">Verbinden mit %1$s…</string>
+  <string name="status_retry_in">Nächster Versuch in %1$d s</string>
+  <string name="chat_too_long">Nachricht zu lang</string>
+  <string name="route_direct">Direkt</string>
+  <string name="route_flood">Flood</string>
+  <string name="forget_title">%1$s vergessen?</string>
+  <string name="forget_body">Die gespeicherten Kontakte und der Nachrichtenverlauf werden von diesem Telefon gelöscht.</string>
+  <string name="btn_forget">Vergessen</string>
+  <string name="tab_bluetooth">Bluetooth</string>
+  <string name="btn_find_radio">Funkgerät suchen</string>
+  <string name="saved_empty_hint">Verbinde dich einmal mit einem Funkgerät, dann erscheint es hier.</string>
+  <string name="tools_unavailable">Dieses Werkzeug ist nicht verfügbar: Das Funkgerät hat keinen Befehlskanal akzeptiert.</string>
+  <string name="cd_more">Weitere Optionen</string>
+  <string name="bt_off_title">Bluetooth ist aus</string>
+  <string name="bt_off_body">Schalte es ein, um MeshCore-Funkgeräte in der Nähe zu finden.</string>
+  <string name="btn_turn_on">Einschalten</string>
+  <string name="btn_open_settings">Einstellungen öffnen</string>
+  <plurals name="route_hops">
+    <item quantity="one">%1$d Hop</item>
+    <item quantity="other">%1$d Hops</item>
+  </plurals>
 </resources>

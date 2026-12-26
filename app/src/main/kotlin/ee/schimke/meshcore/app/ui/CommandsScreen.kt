@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -78,7 +79,7 @@ fun CommandsScreen(
     }
 
   val scope = rememberCoroutineScope()
-  var draft by remember { mutableStateOf("") }
+  var draft by rememberSaveable { mutableStateOf("") }
 
   /** Send (or re-send) a command. */
   fun doSend(text: String, timestamp: Instant, existingRowId: Long? = null) {

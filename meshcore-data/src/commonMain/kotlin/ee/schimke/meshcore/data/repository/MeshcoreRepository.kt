@@ -355,7 +355,7 @@ class MeshcoreRepository(private val db: MeshcoreDatabase) {
     timestamp: Instant,
     ackHash: Int?,
     status: MessageStatus = MessageStatus.SENT,
-  ) {
+  ): Long =
     db
       .messageDao()
       .insert(
@@ -370,7 +370,6 @@ class MeshcoreRepository(private val db: MeshcoreDatabase) {
           status = status,
         ),
       )
-  }
 
   suspend fun insertSentChannelMessage(
     deviceId: String,

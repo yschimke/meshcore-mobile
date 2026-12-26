@@ -13,7 +13,6 @@
   <string name="cd_send">ส่ง</string>
   <string name="cd_back">ย้อนกลับ</string>
   <string name="device_loading">กำลังโหลด…</string>
-  <string name="cd_tools">เครื่องมือ</string>
   <string name="menu_commands">คำสั่ง</string>
   <string name="label_device_settings">การตั้งค่าอุปกรณ์</string>
   <string name="cd_disconnect">ตัดการเชื่อมต่อ</string>
@@ -73,8 +72,28 @@
   <string name="btn_view">ดู</string>
   <string name="btn_connect">เชื่อมต่อ</string>
   <string name="saved_empty">ยังไม่มีอุปกรณ์ที่บันทึกไว้</string>
-  <string name="saved_empty_hint">เชื่อมต่อครั้งหนึ่งจากแท็บ BLE, USB หรือ TCP แล้วรายการจะปรากฏที่นี่</string>
   <string name="saved_connected">เชื่อมต่อแล้ว</string>
   <string name="saved_contacts_count">%1$d รายชื่อ</string>
   <string name="warning_cached_data">ข้อมูลแคช — เชื่อมต่อเพื่อรีเฟรช</string>
+  <string name="btn_try_again">ลองอีกครั้ง</string>
+  <string name="status_connecting_to">กำลังเชื่อมต่อกับ %1$s…</string>
+  <string name="status_retry_in">ลองครั้งถัดไปใน %1$d วินาที</string>
+  <string name="chat_too_long">ข้อความยาวเกินไป</string>
+  <string name="route_direct">โดยตรง</string>
+  <string name="route_flood">ฟลัด</string>
+  <string name="forget_title">ลืม %1$s ไหม</string>
+  <string name="forget_body">รายชื่อติดต่อที่บันทึกไว้และประวัติข้อความจะถูกลบออกจากโทรศัพท์นี้</string>
+  <string name="btn_forget">ลืม</string>
+  <string name="tab_bluetooth">บลูทูธ</string>
+  <string name="btn_find_radio">ค้นหาวิทยุ</string>
+  <string name="saved_empty_hint">เชื่อมต่อกับวิทยุหนึ่งครั้งแล้ววิทยุจะปรากฏที่นี่</string>
+  <string name="tools_unavailable">เครื่องมือนี้ไม่พร้อมใช้งาน: วิทยุไม่ยอมรับช่องคำสั่ง</string>
+  <string name="cd_more">ตัวเลือกเพิ่มเติม</string>
+  <string name="bt_off_title">บลูทูธปิดอยู่</string>
+  <string name="bt_off_body">เปิดเพื่อค้นหาวิทยุ MeshCore ที่อยู่ใกล้เคียง</string>
+  <string name="btn_turn_on">เปิด</string>
+  <string name="btn_open_settings">เปิดการตั้งค่า</string>
+  <plurals name="route_hops">
+    <item quantity="other">%1$d ฮอป</item>
+  </plurals>
 </resources>

@@ -15,6 +15,7 @@ import ee.schimke.meshcore.app.ui.theme.MeshcoreTheme
 import ee.schimke.meshcore.components.ui.BleDeviceList
 import ee.schimke.meshcore.components.ui.BleDeviceRow
 import ee.schimke.meshcore.components.ui.BlePermissionPanel
+import ee.schimke.meshcore.components.ui.ChatInput
 import ee.schimke.meshcore.components.ui.ContactList
 import ee.schimke.meshcore.components.ui.ContactRow
 import ee.schimke.meshcore.components.ui.DeviceSummaryCard
@@ -446,5 +447,43 @@ fun BlePermissionPanelDeniedPreview() {
         onRequest = {},
       )
     }
+  }
+}
+
+@Preview(showBackground = true, name = "Light", widthDp = 340)
+@Preview(
+  showBackground = true,
+  name = "Dark",
+  widthDp = 340,
+  uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun BlePermissionPanelBlockedPreview() {
+  MeshcoreTheme {
+    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+      BlePermissionPanel(lastResult = emptyMap(), onRequest = {}, onOpenSettings = {})
+    }
+  }
+}
+
+// --- ChatInput -------------------------------------------------------------
+
+@Preview(showBackground = true, name = "Light", widthDp = 340)
+@Preview(
+  showBackground = true,
+  name = "Dark",
+  widthDp = 340,
+  uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun ChatInputTooLongPreview() {
+  MeshcoreTheme {
+    ChatInput(
+      value =
+        "Heading up the north ridge now, should have line of sight by three. If the repeater " +
+          "drops again, switch to the test channel and I will relay from the summit cairn.",
+      onValueChange = {},
+      onSend = {},
+    )
   }
 }

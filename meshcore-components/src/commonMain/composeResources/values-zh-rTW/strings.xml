@@ -13,7 +13,6 @@
   <string name="cd_send">傳送</string>
   <string name="cd_back">返回</string>
   <string name="device_loading">載入中…</string>
-  <string name="cd_tools">工具</string>
   <string name="menu_commands">指令</string>
   <string name="label_device_settings">裝置設定</string>
   <string name="cd_disconnect">中斷連線</string>
@@ -73,8 +72,28 @@
   <string name="btn_view">檢視</string>
   <string name="btn_connect">連線</string>
   <string name="saved_empty">尚無已儲存的裝置</string>
-  <string name="saved_empty_hint">從 BLE、USB 或 TCP 分頁連線一次，它就會顯示在這裡。</string>
   <string name="saved_connected">已連線</string>
   <string name="saved_contacts_count">%1$d 個聯絡人</string>
   <string name="warning_cached_data">快取資料 — 連線以重新整理</string>
+  <string name="btn_try_again">重試</string>
+  <string name="status_connecting_to">正在連線至 %1$s…</string>
+  <string name="status_retry_in">%1$d 秒後重試</string>
+  <string name="chat_too_long">訊息過長</string>
+  <string name="route_direct">直接</string>
+  <string name="route_flood">泛洪</string>
+  <string name="forget_title">要忘記 %1$s 嗎？</string>
+  <string name="forget_body">其已儲存的聯絡人和訊息記錄將從這支手機刪除。</string>
+  <string name="btn_forget">忘記</string>
+  <string name="tab_bluetooth">藍牙</string>
+  <string name="btn_find_radio">尋找無線電</string>
+  <string name="saved_empty_hint">連線一次無線電後，它就會顯示在這裡。</string>
+  <string name="tools_unavailable">無法使用此工具：無線電未接受指令頻道。</string>
+  <string name="cd_more">更多選項</string>
+  <string name="bt_off_title">藍牙已關閉</string>
+  <string name="bt_off_body">開啟藍牙以尋找附近的 MeshCore 無線電。</string>
+  <string name="btn_turn_on">開啟</string>
+  <string name="btn_open_settings">開啟設定</string>
+  <plurals name="route_hops">
+    <item quantity="other">%1$d 跳</item>
+  </plurals>
 </resources>

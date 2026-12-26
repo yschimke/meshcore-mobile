@@ -13,7 +13,6 @@
   <string name="cd_send">送信</string>
   <string name="cd_back">戻る</string>
   <string name="device_loading">読み込み中…</string>
-  <string name="cd_tools">ツール</string>
   <string name="menu_commands">コマンド</string>
   <string name="label_device_settings">デバイス設定</string>
   <string name="cd_disconnect">切断</string>
@@ -73,8 +72,28 @@
   <string name="btn_view">表示</string>
   <string name="btn_connect">接続</string>
   <string name="saved_empty">保存済みのデバイスはまだありません</string>
-  <string name="saved_empty_hint">BLE、USB、TCP のいずれかのタブから一度接続すると、ここに表示されます。</string>
   <string name="saved_connected">接続済み</string>
   <string name="saved_contacts_count">連絡先 %1$d 件</string>
   <string name="warning_cached_data">キャッシュされたデータ — 更新するには接続してください</string>
+  <string name="btn_try_again">再試行</string>
+  <string name="status_connecting_to">%1$s に接続中…</string>
+  <string name="status_retry_in">%1$d 秒後に再試行</string>
+  <string name="chat_too_long">メッセージが長すぎます</string>
+  <string name="route_direct">直接</string>
+  <string name="route_flood">フラッド</string>
+  <string name="forget_title">%1$s の登録を解除しますか？</string>
+  <string name="forget_body">保存された連絡先とメッセージ履歴がこのスマートフォンから削除されます。</string>
+  <string name="btn_forget">登録解除</string>
+  <string name="tab_bluetooth">Bluetooth</string>
+  <string name="btn_find_radio">無線機を探す</string>
+  <string name="saved_empty_hint">無線機に一度接続すると、ここに表示されます。</string>
+  <string name="tools_unavailable">このツールは利用できません。無線機がコマンドチャンネルを受け付けませんでした。</string>
+  <string name="cd_more">その他のオプション</string>
+  <string name="bt_off_title">Bluetooth がオフです</string>
+  <string name="bt_off_body">近くの MeshCore 無線機を見つけるにはオンにしてください。</string>
+  <string name="btn_turn_on">オンにする</string>
+  <string name="btn_open_settings">設定を開く</string>
+  <plurals name="route_hops">
+    <item quantity="other">%1$d ホップ</item>
+  </plurals>
 </resources>

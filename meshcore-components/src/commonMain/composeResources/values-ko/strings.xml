@@ -13,7 +13,6 @@
   <string name="cd_send">보내기</string>
   <string name="cd_back">뒤로</string>
   <string name="device_loading">불러오는 중…</string>
-  <string name="cd_tools">도구</string>
   <string name="menu_commands">명령</string>
   <string name="label_device_settings">기기 설정</string>
   <string name="cd_disconnect">연결 해제</string>
@@ -73,8 +72,28 @@
   <string name="btn_view">보기</string>
   <string name="btn_connect">연결</string>
   <string name="saved_empty">저장된 기기가 아직 없습니다</string>
-  <string name="saved_empty_hint">BLE, USB 또는 TCP 탭에서 한 번 연결하면 여기에 표시됩니다.</string>
   <string name="saved_connected">연결됨</string>
   <string name="saved_contacts_count">연락처 %1$d개</string>
   <string name="warning_cached_data">캐시된 데이터 — 새로 고치려면 연결하세요</string>
+  <string name="btn_try_again">다시 시도</string>
+  <string name="status_connecting_to">%1$s에 연결 중…</string>
+  <string name="status_retry_in">%1$d초 후 다시 시도</string>
+  <string name="chat_too_long">메시지가 너무 깁니다</string>
+  <string name="route_direct">직접</string>
+  <string name="route_flood">플러드</string>
+  <string name="forget_title">%1$s을(를) 삭제할까요?</string>
+  <string name="forget_body">저장된 연락처와 메시지 기록이 이 휴대전화에서 삭제됩니다.</string>
+  <string name="btn_forget">삭제</string>
+  <string name="tab_bluetooth">블루투스</string>
+  <string name="btn_find_radio">무전기 찾기</string>
+  <string name="saved_empty_hint">무전기에 한 번 연결하면 여기에 표시됩니다.</string>
+  <string name="tools_unavailable">이 도구를 사용할 수 없습니다. 무전기가 명령 채널을 수락하지 않았습니다.</string>
+  <string name="cd_more">옵션 더보기</string>
+  <string name="bt_off_title">블루투스가 꺼져 있습니다</string>
+  <string name="bt_off_body">주변의 MeshCore 무전기를 찾으려면 켜세요.</string>
+  <string name="btn_turn_on">켜기</string>
+  <string name="btn_open_settings">설정 열기</string>
+  <plurals name="route_hops">
+    <item quantity="other">%1$d홉</item>
+  </plurals>
 </resources>

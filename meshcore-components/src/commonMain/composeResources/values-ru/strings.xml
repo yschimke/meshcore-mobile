@@ -13,7 +13,6 @@
   <string name="cd_send">Отправить</string>
   <string name="cd_back">Назад</string>
   <string name="device_loading">Загрузка…</string>
-  <string name="cd_tools">Инструменты</string>
   <string name="menu_commands">Команды</string>
   <string name="label_device_settings">Настройки устройства</string>
   <string name="cd_disconnect">Отключить</string>
@@ -73,8 +72,31 @@
   <string name="btn_view">Открыть</string>
   <string name="btn_connect">Подключить</string>
   <string name="saved_empty">Пока нет сохранённых устройств</string>
-  <string name="saved_empty_hint">Подключитесь один раз на вкладке BLE, USB или TCP, и оно появится здесь.</string>
   <string name="saved_connected">Подключено</string>
   <string name="saved_contacts_count">Контактов: %1$d</string>
   <string name="warning_cached_data">Кэшированные данные — подключитесь для обновления</string>
+  <string name="btn_try_again">Повторить</string>
+  <string name="status_connecting_to">Подключение к %1$s…</string>
+  <string name="status_retry_in">Следующая попытка через %1$d с</string>
+  <string name="chat_too_long">Сообщение слишком длинное</string>
+  <string name="route_direct">Напрямую</string>
+  <string name="route_flood">Флуд</string>
+  <string name="forget_title">Забыть %1$s?</string>
+  <string name="forget_body">Сохранённые контакты и история сообщений будут удалены с этого телефона.</string>
+  <string name="btn_forget">Забыть</string>
+  <string name="tab_bluetooth">Bluetooth</string>
+  <string name="btn_find_radio">Найти радио</string>
+  <string name="saved_empty_hint">Подключитесь к радио один раз, и оно появится здесь.</string>
+  <string name="tools_unavailable">Инструмент недоступен: радио не приняло канал команд.</string>
+  <string name="cd_more">Другие параметры</string>
+  <string name="bt_off_title">Bluetooth выключен</string>
+  <string name="bt_off_body">Включите его, чтобы найти радио MeshCore поблизости.</string>
+  <string name="btn_turn_on">Включить</string>
+  <string name="btn_open_settings">Открыть настройки</string>
+  <plurals name="route_hops">
+    <item quantity="one">%1$d переход</item>
+    <item quantity="few">%1$d перехода</item>
+    <item quantity="many">%1$d переходов</item>
+    <item quantity="other">%1$d перехода</item>
+  </plurals>
 </resources>

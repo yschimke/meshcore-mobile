@@ -13,7 +13,6 @@
   <string name="cd_send">Enviar</string>
   <string name="cd_back">Atrás</string>
   <string name="device_loading">Cargando…</string>
-  <string name="cd_tools">Herramientas</string>
   <string name="menu_commands">Comandos</string>
   <string name="label_device_settings">Ajustes del dispositivo</string>
   <string name="cd_disconnect">Desconectar</string>
@@ -73,8 +72,30 @@
   <string name="btn_view">Ver</string>
   <string name="btn_connect">Conectar</string>
   <string name="saved_empty">Aún no hay dispositivos guardados</string>
-  <string name="saved_empty_hint">Conéctate una vez desde la pestaña BLE, USB o TCP y aparecerá aquí.</string>
   <string name="saved_connected">Conectado</string>
   <string name="saved_contacts_count">%1$d contactos</string>
   <string name="warning_cached_data">Datos en caché — conéctate para actualizar</string>
+  <string name="btn_try_again">Reintentar</string>
+  <string name="status_connecting_to">Conectando con %1$s…</string>
+  <string name="status_retry_in">Próximo intento en %1$d s</string>
+  <string name="chat_too_long">Mensaje demasiado largo</string>
+  <string name="route_direct">Directo</string>
+  <string name="route_flood">Difusión</string>
+  <string name="forget_title">¿Olvidar %1$s?</string>
+  <string name="forget_body">Sus contactos guardados y el historial de mensajes se eliminarán de este teléfono.</string>
+  <string name="btn_forget">Olvidar</string>
+  <string name="tab_bluetooth">Bluetooth</string>
+  <string name="btn_find_radio">Buscar una radio</string>
+  <string name="saved_empty_hint">Conéctate a una radio una vez y aparecerá aquí.</string>
+  <string name="tools_unavailable">Esta herramienta no está disponible: la radio no aceptó un canal de comandos.</string>
+  <string name="cd_more">Más opciones</string>
+  <string name="bt_off_title">El Bluetooth está desactivado</string>
+  <string name="bt_off_body">Actívalo para encontrar radios MeshCore cercanas.</string>
+  <string name="btn_turn_on">Activar</string>
+  <string name="btn_open_settings">Abrir ajustes</string>
+  <plurals name="route_hops">
+    <item quantity="one">%1$d salto</item>
+    <item quantity="many">%1$d saltos</item>
+    <item quantity="other">%1$d saltos</item>
+  </plurals>
 </resources>
