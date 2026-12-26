@@ -374,7 +374,10 @@ fun DeviceBody(
   }
 }
 
-/** The top bar's overflow menu. Every action is labelled; a null callback leaves its entry out. */
+/**
+ * The top bar's overflow menu. Every action is labelled; a null callback leaves its entry out. When
+ * "Disconnect" is the only action (desktop and web), it is a plain button instead of a menu of one.
+ */
 @Composable
 private fun DeviceMenu(
   onCommandsClick: (() -> Unit)?,
@@ -382,6 +385,17 @@ private fun DeviceMenu(
   onAppSettingsClick: (() -> Unit)?,
   onDisconnect: (() -> Unit)?,
 ) {
+  if (
+    onDisconnect != null &&
+      onCommandsClick == null &&
+      onSettingsClick == null &&
+      onAppSettingsClick == null
+  ) {
+    IconButton(onClick = onDisconnect) {
+      Icon(MeshIcons.Logout, contentDescription = stringResource(Res.string.cd_disconnect))
+    }
+    return
+  }
   var open by remember { mutableStateOf(false) }
   Box {
     IconButton(onClick = { open = true }) {
