@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ee.schimke.meshcore.app.connection.ConnectionUiState
@@ -27,12 +28,20 @@ import ee.schimke.meshcore.components.ui.DeviceBody
 import ee.schimke.meshcore.components.ui.LastMessageInfo
 import ee.schimke.meshcore.core.model.ChannelInfo
 import ee.schimke.meshcore.core.model.Contact
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /** How long to wait for the start-up auto-reconnect before showing the device list instead. */
 private const val AUTO_RECONNECT_GRACE_MS = 1_500L
+
+/**
+ * Waits [durationMs] of time on screen. Counting frames rather than using `delay` pauses the wait
+ * while the app is in the background, and lets a rendered tour of the app get past it.
+ */
+private suspend fun awaitFramesFor(durationMs: Long) {
+  val start = withFrameMillis { it }
+  while (withFrameMillis { it } - start < durationMs) Unit
+}
 
 /**
  * Returns the existing commands channel, or creates one on the first empty slot. Returns the
@@ -96,7 +105,7 @@ fun DeviceScreen(
       is ConnectionUiState.Idle -> {
         // Auto-reconnect runs once per process, so on a relaunch into a live
         // process nothing may be coming: don't wait for it forever.
-        if (!hasEngaged) delay(AUTO_RECONNECT_GRACE_MS)
+        if (!hasEngaged) awaitFramesFor(AUTO_RECONNECT_GRACE_MS)
         onDisconnected()
       }
     }
