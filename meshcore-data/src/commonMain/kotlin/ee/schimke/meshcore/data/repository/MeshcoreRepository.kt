@@ -348,6 +348,12 @@ class MeshcoreRepository(private val db: MeshcoreDatabase) {
         )
     }
 
+  /**
+   * Marks sends left in [MessageStatus.SENDING] by an earlier process as failed, so they can be
+   * retried. Call once at process start, before anything can send.
+   */
+  suspend fun failInterruptedSends() = db.messageDao().failAllInterruptedSends()
+
   suspend fun insertSentDm(
     deviceId: String,
     contactKeyHex: String,

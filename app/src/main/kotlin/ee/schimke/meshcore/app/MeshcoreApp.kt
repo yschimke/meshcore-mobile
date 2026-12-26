@@ -41,6 +41,8 @@ class MeshcoreApp : Application(), AppGraphHolder, MetroApplication, Configurati
     // Reconnect to the favorite device on startup, in a cancellable
     // app-scoped coroutine (not GlobalScope).
     appGraph.applicationScope.launch {
+      // Before reconnecting, so no send from this process can be in flight yet.
+      val _ = runCatching { appGraph.repository.failInterruptedSends() }
       val favorite = appGraph.repository.observeFavorite().first()
       if (favorite != null) {
         appGraph.connectionController.requestReconnect(favorite)
