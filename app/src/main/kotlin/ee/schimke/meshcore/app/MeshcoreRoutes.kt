@@ -12,6 +12,18 @@ internal fun MutableList<NavKey>.showHome(route: NavKey) {
   while (size > 1) removeAt(lastIndex)
 }
 
+/** Whether this screen has nothing to show until a radio is connected. */
+internal val NavKey.needsConnection: Boolean
+  get() =
+    when (this) {
+      is DeviceRoute,
+      is ContactRoute,
+      is ChannelRoute,
+      is CommandsRoute,
+      is DeviceSettingsRoute -> true
+      else -> false
+    }
+
 @Serializable internal data object ScannerRoute : NavKey
 
 @Serializable internal data object DeviceRoute : NavKey

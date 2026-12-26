@@ -89,9 +89,10 @@ private fun MeshcoreAppUi() {
       LaunchedEffect(Unit) {
         val fav = app.repository.observeFavorite().first()
         if (fav == null) {
-          // Runs again when the activity is recreated: leave a live connection where it is.
+          // Nothing will reconnect by itself, so don't restore a screen that is empty without a
+          // connection. Runs again when the activity is recreated: leave a live connection alone.
           val idle = app.connectionController.state.value is ConnectionUiState.Idle
-          if (idle && backStack.lastOrNull() is DeviceRoute) backStack.showHome(ScannerRoute)
+          if (idle && backStack.last().needsConnection) backStack.showHome(ScannerRoute)
         }
       }
 

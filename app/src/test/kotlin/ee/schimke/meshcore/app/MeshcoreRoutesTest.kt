@@ -21,4 +21,21 @@ val MeshcoreRoutesTest by testSuite {
       }
     }
   }
+
+  testSuite("needsConnection") {
+    for ((route, expected) in
+      listOf<Pair<NavKey, Boolean>>(
+        DeviceRoute to true,
+        ContactRoute("11") to true,
+        ChannelRoute(1) to true,
+        CommandsRoute(1) to true,
+        DeviceSettingsRoute(1) to true,
+        ScannerRoute to false,
+        CachedDeviceRoute("ble:aa") to false,
+        AppSettingsRoute to false,
+        LicensesRoute to false,
+      )) {
+      test("$route") { assertEquals(expected, route.needsConnection) }
+    }
+  }
 }
