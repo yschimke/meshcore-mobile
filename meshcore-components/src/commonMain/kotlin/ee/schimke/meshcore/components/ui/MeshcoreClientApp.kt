@@ -6,6 +6,8 @@
 package ee.schimke.meshcore.components.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.*
@@ -27,9 +29,11 @@ import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -38,6 +42,10 @@ import kotlinx.coroutines.sync.withLock
 /**
  * Shared application content. Hosts supply permission-aware transport construction. [developerMode]
  * enables the developer-only tools (the Commands console).
+ *
+ * A host with its own Back (a browser) learns through [onChatOpenChange] when there is a
+ * conversation to close, and asks for that with [closeChatRequests]. [connectionContent] shows its
+ * own connection errors.
  */
 @Composable
 fun MeshcoreClientApp(
@@ -47,6 +55,8 @@ fun MeshcoreClientApp(
   history: ChatHistoryStore? = null,
   defaultHost: String = "192.168.1.10",
   defaultPort: Int = 5000,
+  onChatOpenChange: (Boolean) -> Unit = {},
+  closeChatRequests: Flow<Unit> = emptyFlow(),
   connectionContent: (@Composable (Boolean) -> Unit)? = null,
 ) {
   require(connect != null || connectionContent != null) { "A connection panel is required" }
@@ -57,7 +67,10 @@ fun MeshcoreClientApp(
   if (client == null) {
     Scaffold(topBar = { TopAppBar(title = { Text("MeshCore") }) }) { padding ->
       Column(
-        Modifier.fillMaxSize().padding(padding).padding(24.dp),
+        Modifier.fillMaxSize()
+          .padding(padding)
+          .verticalScroll(rememberScrollState())
+          .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
       ) {
         Text("Connect to your companion radio", style = MaterialTheme.typography.headlineSmall)
@@ -81,14 +94,24 @@ fun MeshcoreClientApp(
             },
             modifier = Modifier.widthIn(max = 560.dp),
           )
-        (error ?: (state as? ManagerState.Failed)?.cause?.message)?.let {
-          Text(it, color = MaterialTheme.colorScheme.error)
-        }
+        if (connectionContent == null)
+          (error ?: (state as? ManagerState.Failed)?.cause?.message)?.let {
+            Text(it, color = MaterialTheme.colorScheme.error)
+          }
       }
     }
     return
   }
-  key(client) { ConnectedMeshcoreApp(client, manager::requestDisconnect, developerMode, history) }
+  key(client) {
+    ConnectedMeshcoreApp(
+      client,
+      manager::requestDisconnect,
+      developerMode,
+      history,
+      onChatOpenChange,
+      closeChatRequests,
+    )
+  }
 }
 
 @Composable
@@ -97,6 +120,8 @@ private fun ConnectedMeshcoreApp(
   disconnect: () -> Unit,
   developerMode: Boolean,
   history: ChatHistoryStore?,
+  onChatOpenChange: (Boolean) -> Unit,
+  closeChatRequests: Flow<Unit>,
 ) {
   val self by client.selfInfo.collectAsState()
   val battery by client.battery.collectAsState()
@@ -113,6 +138,15 @@ private fun ConnectedMeshcoreApp(
   var loginState by
     remember(client) { mutableStateOf<LoginDialogState>(LoginDialogState.Prompting()) }
   val scope = rememberCoroutineScope()
+  val chatOpen = navigator.currentDestination?.contentKey != null
+  val currentOnChatOpenChange by rememberUpdatedState(onChatOpenChange)
+  LaunchedEffect(chatOpen) { currentOnChatOpenChange(chatOpen) }
+  DisposableEffect(Unit) { onDispose { currentOnChatOpenChange(false) } }
+  LaunchedEffect(closeChatRequests) {
+    closeChatRequests.collect {
+      if (navigator.currentDestination?.contentKey != null) navigator.closeChat()
+    }
+  }
   LaunchedEffect(client, history) {
     if (history == null) return@LaunchedEffect
     try {

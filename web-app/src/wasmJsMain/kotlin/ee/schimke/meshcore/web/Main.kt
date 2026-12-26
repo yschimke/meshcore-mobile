@@ -2,13 +2,20 @@
 
 package ee.schimke.meshcore.web
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.ComposeViewport
 import ee.schimke.meshcore.components.ui.MeshcoreClientApp
+import ee.schimke.meshcore.components.ui.StoredChatHistory
+import ee.schimke.meshcore.components.ui.UsbConnectPanel
+import ee.schimke.meshcore.components.ui.UsbRadio
 import ee.schimke.meshcore.components.ui.theme.MeshcoreTheme
 import ee.schimke.meshcore.core.manager.ManagerState
 import ee.schimke.meshcore.core.manager.MeshCoreManager
@@ -29,9 +36,14 @@ fun main() {
     // The port of the connection in progress, recorded with the radio once it connects.
     var port by remember { mutableStateOf<SerialPort?>(null) }
     LaunchedEffect(manager) {
+      var connected = false
       manager.state.collect { state ->
+        // Disconnected on purpose, unlike a reload or an unplugged radio.
+        if (connected && state is ManagerState.Idle) LastConnection.clear()
+        connected = state is ManagerState.Connected
         val client = (state as? ManagerState.Connected)?.client ?: return@collect
         val self = client.selfInfo.filterNotNull().first()
+        LastConnection.set(self.publicKey.toHex())
         try {
           RadioStore.remember(
             SavedRadio(
@@ -49,9 +61,31 @@ fun main() {
         }
       }
     }
+    val state by manager.state.collectAsState()
+    val client = (state as? ManagerState.Connected)?.client
+    val history =
+      remember(client) {
+        // The handshake that connects a client also reads its identity.
+        client?.selfInfo?.value?.let { self ->
+          StoredChatHistory(BrowserStorage, self.publicKey.toHex(), self.name)
+        }
+      }
+    // Only a page that has just loaded resumes the connection it had before.
+    var resume by remember { mutableStateOf(true) }
     MeshcoreTheme {
-      MeshcoreClientApp(manager) { busy ->
-        SerialConnectPanel(manager, busy, onPort = { port = it })
+      MeshcoreClientApp(
+        manager,
+        history = history,
+        onChatOpenChange = BrowserBack::chatOpenChanged,
+        closeChatRequests = BrowserBack.requests,
+      ) { busy ->
+        SerialConnectPanel(
+          manager = manager,
+          busy = busy,
+          lost = state is ManagerState.Failed,
+          resume = { resume.also { resume = false } },
+          onPort = { port = it },
+        )
       }
     }
   }
@@ -61,6 +95,8 @@ fun main() {
 private fun SerialConnectPanel(
   manager: MeshCoreManager,
   busy: Boolean,
+  lost: Boolean,
+  resume: () -> Boolean,
   onPort: (SerialPort) -> Unit,
 ) {
   val scope = rememberCoroutineScope()
@@ -68,12 +104,6 @@ private fun SerialConnectPanel(
   var error by remember { mutableStateOf<String?>(null) }
   var radios by remember { mutableStateOf<List<SavedRadio>>(emptyList()) }
   var granted by remember { mutableStateOf<List<SerialPort>>(emptyList()) }
-  LaunchedEffect(Unit) {
-    // Reloaded each time this panel shows, so radios added from another browser appear.
-    radios = runCatching { RadioStore.load() }.getOrDefault(emptyList())
-    granted = runCatching { WebSerial.grantedPorts() }.getOrDefault(emptyList())
-  }
-  val enabled = WebSerial.isSupported && !busy && !selecting
   fun connect(port: SerialPort?, request: () -> SerialPortRequest) {
     error = null
     selecting = true
@@ -81,7 +111,7 @@ private fun SerialConnectPanel(
     val pending = if (port == null) request() else null
     scope.launch {
       try {
-        val chosen = port ?: pending!!.awaitPort()
+        val chosen = port ?: pending!!.awaitPort() ?: return@launch
         onPort(chosen)
         manager.connect(WebSerialTransport(chosen.connection()))
       } catch (e: CancellationException) {
@@ -89,78 +119,67 @@ private fun SerialConnectPanel(
         throw e
       } catch (e: Exception) {
         withContext(NonCancellable) { manager.disconnect() }
-        error = "Could not connect. Choose a USB radio running MeshCore companion firmware."
+        error =
+          "Could not connect. Check that no other app or tab is using the radio, and that it runs " +
+            "MeshCore companion firmware for USB."
       } finally {
         selecting = false
       }
     }
   }
-  Column(Modifier.widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    Text("Plug in a MeshCore companion radio by USB, then choose its serial port.")
-    if (!WebSerial.isSupported) {
-      Text("USB connections require Chrome or Edge on desktop and an HTTPS page.")
+  // A port this browser already granted with the same USB ids opens without a picker, but only when
+  // no other saved radio shares those ids: otherwise the port could be the other radio. Port grants
+  // never leave the browser.
+  fun grantedPort(radio: SavedRadio): SerialPort? {
+    if (radio.usbVendorId == null) return null
+    val ambiguous = radios.any {
+      it.publicKey != radio.publicKey &&
+        it.usbVendorId == radio.usbVendorId &&
+        it.usbProductId == radio.usbProductId
     }
-    Button(enabled = enabled, onClick = { connect(null) { WebSerial.requestPort() } }) {
-      Text(if (busy || selecting) "Connecting…" else "Connect USB radio")
-    }
-    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    if (radios.isNotEmpty()) {
-      Text("Your radios", style = MaterialTheme.typography.titleMedium)
-      radios.forEach { radio ->
-        SavedRadioRow(
-          radio = radio,
-          enabled = enabled,
-          onConnect = {
-            // A port this browser already granted with the same USB ids opens without a picker,
-            // but only when no other saved radio shares those ids: otherwise the port could be
-            // the other radio. Every other case uses the picker, narrowed to the ids. Port grants
-            // never leave the browser.
-            fun SerialPort.matches(r: SavedRadio) =
-              r.usbVendorId != null &&
-                usbVendorId == r.usbVendorId &&
-                usbProductId == r.usbProductId
-            val ambiguous = radios.any {
-              it.publicKey != radio.publicKey &&
-                it.usbVendorId == radio.usbVendorId &&
-                it.usbProductId == radio.usbProductId
-            }
-            val match = if (ambiguous) null else granted.filter { it.matches(radio) }.singleOrNull()
-            connect(match) { WebSerial.requestPort(radio.usbVendorId, radio.usbProductId) }
-          },
-          onForget = {
-            scope.launch {
-              radios = runCatching { RadioStore.forget(radio.publicKey) }.getOrDefault(radios)
-            }
-          },
-        )
-      }
+    if (ambiguous) return null
+    return granted.singleOrNull {
+      it.usbVendorId == radio.usbVendorId && it.usbProductId == radio.usbProductId
     }
   }
-}
-
-@Composable
-private fun SavedRadioRow(
-  radio: SavedRadio,
-  enabled: Boolean,
-  onConnect: () -> Unit,
-  onForget: () -> Unit,
-) {
-  OutlinedCard(Modifier.fillMaxWidth()) {
-    Row(
-      Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-      verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      Column(Modifier.weight(1f)) {
-        Text(radio.name.ifBlank { "Unnamed radio" }, style = MaterialTheme.typography.bodyLarge)
-        Text(
-          radio.publicKey.take(8),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-      TextButton(onClick = onForget) { Text("Forget") }
-      Button(enabled = enabled, onClick = onConnect) { Text("Connect") }
-    }
+  suspend fun refreshGranted() {
+    granted = runCatching { WebSerial.grantedPorts() }.getOrDefault(emptyList())
   }
+  fun reconnectLast() {
+    if (selecting) return
+    val radio = radios.find { it.publicKey == LastConnection.get() } ?: return
+    grantedPort(radio)?.let { port -> connect(port) { error("A granted port needs no picker") } }
+  }
+  LaunchedEffect(Unit) {
+    // Reloaded each time this panel shows, so radios added from another browser appear.
+    radios = runCatching { RadioStore.load() }.getOrDefault(emptyList())
+    refreshGranted()
+    if (resume()) reconnectLast()
+  }
+  DisposableEffect(Unit) {
+    val listener = WebSerial.onPortPluggedIn {
+      scope.launch {
+        refreshGranted()
+        reconnectLast()
+      }
+    }
+    onDispose { listener.close() }
+  }
+  UsbConnectPanel(
+    supported = WebSerial.isSupported,
+    busy = busy || selecting,
+    error =
+      error ?: "The radio was disconnected. Plug it back in to reconnect.".takeIf { lost && !busy },
+    radios = radios.map { UsbRadio(it.publicKey, it.name) },
+    onConnect = { connect(null) { WebSerial.requestPort() } },
+    onConnectRadio = { row ->
+      val radio = radios.first { it.publicKey == row.key }
+      // Without a port to reuse, the picker is narrowed to the radio's USB ids.
+      connect(grantedPort(radio)) { WebSerial.requestPort(radio.usbVendorId, radio.usbProductId) }
+    },
+    onForget = { row ->
+      StoredChatHistory.delete(BrowserStorage, row.key)
+      scope.launch { radios = runCatching { RadioStore.forget(row.key) }.getOrDefault(radios) }
+    },
+  )
 }

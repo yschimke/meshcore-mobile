@@ -45,8 +45,14 @@ so it connects the same way:
 | Bluetooth LE | Not built yet | Possible in principle with Web Bluetooth (desktop Chrome/Edge, Chrome on Android), but the web build has no Web Bluetooth transport; `meshcore-transport-ble` uses Kable on Android and the JVM only. |
 | TCP (Wi-Fi companion) | Not available | Browsers can't open raw TCP sockets, and Wasmo has no socket proxy for static apps. |
 
-Messages and contacts aren't persisted in the browser build, so they don't survive a reload. The
-list of radios is (see below).
+Messages are kept in the browser's `localStorage`, separately for each radio: the newest 500 of each
+conversation (`StoredChatHistory`). A radio hands each message over once, so another browser doesn't
+have them, and they aren't sent to Wasmo. **Forget** deletes them with the radio. Contacts and channels
+are read from the radio each time.
+
+A page that reloads while connected connects again by itself, and so does one whose radio is
+unplugged and plugged back in, as long as the browser's granted ports identify that radio (see
+below). **Disconnect** stops that. The browser's Back closes an open conversation.
 
 ## Public landing page and installing to a device
 
@@ -111,7 +117,9 @@ choice.
 
 The **Wasmo server**, not your browser, fetches the URL, so it must be reachable from wherever
 Wasmo runs. Wasmo does not update an app installed from a URL when the file changes, so updating
-means installing again under the same name.
+means installing again under the same name. Once a day the app compares its version (a `meta` tag in
+`app.html`) with the latest GitHub release, without cookies or a referrer, and shows the install
+address when there is a newer one.
 
 ## Wasmo gaps worked around here
 

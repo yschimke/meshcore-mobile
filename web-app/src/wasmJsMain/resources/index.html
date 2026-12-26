@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>MeshCore</title>
   <style>
+    /* The app's own background, so loading doesn't flash white in the dark. */
+    :root { color-scheme: light dark; background: #f4fbf8; color: #161d1b; }
+    @media (prefers-color-scheme: dark) { :root { background: #0e1513; color: #dde4e1; } a { color: #53dbc9; } }
     html, body, #app { margin: 0; width: 100%; height: 100%; overflow: hidden; }
     .loading { padding: 24px; font: 16px system-ui, sans-serif; }
   </style>

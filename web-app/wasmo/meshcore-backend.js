@@ -10,6 +10,7 @@
   const RADIOS = 'meshcore-radios-v1';
   // Remote keys must match Wasmo's [a-z0-9][a-z0-9._-]{0,63}: 'radio.' and 56 hex digits of the key.
   const PREFIX = 'radio.';
+  const NOT_SHARED_SEEN = 'meshcore-not-shared-seen';
   const remoteKey = (radio) => PREFIX + String(radio.publicKey).toLowerCase().slice(0, 56);
 
   function request(path, options = {}) {
@@ -135,20 +136,91 @@
       });
   }
 
-  function showNotice(text) {
+  // Notices take space above the app rather than covering its title bar and buttons.
+  let notices = null;
+  function noticeArea() {
+    if (notices) return notices;
+    const style = document.createElement('style');
+    style.textContent = 'html{display:flex;flex-direction:column}body{flex:1 1 0;min-height:0;height:auto}'
+      + '#meshcore-notices{flex:none}#meshcore-notices>div{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 12px;'
+      + 'font:14px/1.4 system-ui,sans-serif;background:#fff4d6;color:#3d2e00;border-bottom:1px solid #0002}'
+      + '#meshcore-notices span{flex:1 1 240px;overflow-wrap:anywhere}'
+      + '#meshcore-notices button{font:inherit;padding:6px 12px;border:1px solid #3d2e0066;border-radius:16px;'
+      + 'background:none;color:inherit;cursor:pointer}';
+    document.head.append(style);
+    notices = document.createElement('div');
+    notices.id = 'meshcore-notices';
+    // Outside <body>: Compose replaces the body's children when it mounts.
+    document.documentElement.insertBefore(notices, document.body);
+    return notices;
+  }
+
+  // action is an optional [label, onClick] shown before Dismiss.
+  function showNotice(text, { action, onDismiss } = {}) {
     const notice = document.createElement('div');
     notice.setAttribute('role', 'status');
-    notice.style.cssText = 'position:fixed;inset:0 0 auto 0;z-index:2147483647;display:flex;gap:12px;align-items:center;'
-      + 'padding:8px 12px;font:14px/1.4 system-ui,sans-serif;background:#fff4d6;color:#3d2e00;box-shadow:0 1px 4px #0003';
     const message = document.createElement('span');
-    message.style.flex = '1';
     message.textContent = text;
-    const close = document.createElement('button');
-    close.textContent = 'Dismiss';
-    close.addEventListener('click', () => notice.remove());
-    notice.append(message, close);
-    // Outside <body>: Compose replaces the body's children when it mounts.
-    document.documentElement.append(notice);
+    notice.append(message);
+    const button = (label, onClick) => {
+      const element = document.createElement('button');
+      element.textContent = label;
+      element.addEventListener('click', () => onClick(element));
+      notice.append(element);
+    };
+    if (action) button(...action);
+    button('Dismiss', () => { notice.remove(); onDismiss?.(); });
+    noticeArea().append(notice);
+  }
+
+  // Wasmo never updates an app installed from an address, so an install keeps its first version
+  // until its owner installs it again. Asks GitHub at most once a day, sending nothing about the
+  // install, and says nothing when it can't tell.
+  const UPDATES = 'meshcore-update-check';
+  const INSTALL_URL = 'https://github.com/yschimke/meshcore-mobile/releases/latest/download/meshcore.wasmo';
+
+  function isNewer(latest, current) {
+    const parse = (version) => /^v?(\d+)\.(\d+)\.(\d+)$/.exec(version ?? '')?.slice(1).map(Number);
+    const a = parse(latest);
+    const b = parse(current);
+    if (!a || !b) return false;
+    const i = a.findIndex((part, index) => part !== b[index]);
+    return i >= 0 && a[i] > b[i];
+  }
+
+  async function checkForUpdate() {
+    try {
+      const current = document.querySelector('meta[name=meshcore-version]')?.content;
+      const saved = JSON.parse(localStorage.getItem(UPDATES) ?? '{}') ?? {};
+      if (!(Math.abs(Date.now() - saved.checkedAt) < 24 * 60 * 60 * 1000)) {
+        // Recorded first, so a failing check isn't repeated on every visit.
+        saved.checkedAt = Date.now();
+        localStorage.setItem(UPDATES, JSON.stringify(saved));
+        const response = await fetch('https://api.github.com/repos/yschimke/meshcore-mobile/releases/latest', {
+          credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(10000),
+        });
+        if (!response.ok) return;
+        const release = await response.json();
+        // The archive is attached a little after the release appears.
+        if (!release.assets?.some((asset) => asset.name === 'meshcore.wasmo')) return;
+        saved.latest = release.tag_name;
+        localStorage.setItem(UPDATES, JSON.stringify(saved));
+      }
+      if (!isNewer(saved.latest, current) || saved.dismissed === saved.latest) return;
+      showNotice(
+        `MeshCore ${saved.latest.replace(/^v/, '')} is available; this is ${current}. To update, choose Install App in `
+          + 'your Wasmo, paste the install address and use the same name as now.',
+        {
+          action: ['Copy address', async (button) => {
+            try {
+              await navigator.clipboard.writeText(INSTALL_URL);
+              button.textContent = 'Copied';
+            } catch { prompt('Install address', INSTALL_URL); }
+          }],
+          onDismiss: () => localStorage.setItem(UPDATES, JSON.stringify({ ...saved, dismissed: saved.latest })),
+        },
+      );
+    } catch {}
   }
 
   function showStartupError() {
@@ -158,6 +230,10 @@
     retry.textContent = 'Reload';
     retry.addEventListener('click', () => location.reload());
     loading.replaceChildren('Your radios on your Wasmo could not be loaded. ', retry);
+  }
+
+  function isDismissed(key) {
+    try { return localStorage.getItem(key) !== null; } catch { return false; }
   }
 
   function startApp() {
@@ -193,11 +269,15 @@
         },
       };
       addEventListener('online', () => { if (pending.size) save(); });
-    } else {
-      showNotice(mode === 'not-enabled'
-        ? 'This Wasmo isn’t sharing your radios between your browsers. Install the app under the name your Wasmo enables for it (usually “meshcore”). Until then, they’re saved in this browser only.'
-        : 'Your Wasmo didn’t answer, so your radios are saved in this browser only for now. Reload to try again.');
+    } else if (mode === 'unavailable') {
+      showNotice('Your Wasmo didn’t answer, so your radios are saved in this browser only for now. Reload to try again.');
+    } else if (!isDismissed(NOT_SHARED_SEEN)) {
+      showNotice(
+        'This Wasmo isn’t sharing your radios between your browsers. Install the app under the name your Wasmo enables for it (usually “meshcore”). Until then, they’re saved in this browser only.',
+        { onDismiss: () => { try { localStorage.setItem(NOT_SHARED_SEEN, '1'); } catch {} } },
+      );
     }
     startApp();
+    checkForUpdate();
   })();
 })();

@@ -2,6 +2,7 @@
 
 package ee.schimke.meshcore.components.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -64,7 +65,7 @@ fun MeshcoreListDetail(
     directive = navigator.scaffoldDirective,
     scaffoldState = navigator.scaffoldState,
     modifier =
-      modifier.onPreviewKeyEvent { event ->
+      modifier.background(MaterialTheme.colorScheme.background).onPreviewKeyEvent { event ->
         if (
           event.key == Key.Escape &&
             event.type == KeyEventType.KeyUp &&

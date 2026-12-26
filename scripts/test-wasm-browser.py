@@ -41,6 +41,7 @@ fixture = r"""
     controller.enqueue(frame.slice(2));
   }
   port = {
+    getInfo: () => ({usbVendorId: 0x303a, usbProductId: 0x1001}),
     async open(options) {
       if (options.baudRate !== 115200) throw new Error('Wrong baud rate');
       fixture.opens++; opened = true;
@@ -73,6 +74,7 @@ fixture = r"""
   fixture.port = port;
   fixture.unplug = () => controller.error(new Error('USB unplugged'));
   Object.defineProperty(navigator, 'serial', {configurable: true, value: {
+    getPorts: async () => sessionStorage.getItem('serial-fixture-granted') ? [port] : [],
     requestPort() {
       fixture.requests++;
       fixture.gestures.push(navigator.userActivation.isActive);
@@ -94,7 +96,10 @@ try:
         button = page.get_by_role('button', name='Connect USB radio', exact=True)
         expect(button).to_be_enabled()
         button.click(force=True)
-        expect(page.get_by_text(re.compile('Could not connect'))).to_have_count(1)
+        page.wait_for_function('serialFixture.requests === 1')
+        # Closing the picker without choosing isn't an error.
+        expect(button).to_be_enabled()
+        expect(page.get_by_text(re.compile('Could not connect'))).to_have_count(0)
         assert page.evaluate('serialFixture.opens') == 0
         page.evaluate('serialFixture.cancel = false')
         page.evaluate('serialFixture.failHandshake = true')
@@ -155,7 +160,8 @@ try:
         expect(page.get_by_role('button', name='Back', exact=True)).to_have_count(0)
         channel.dispatch_event('click')
         expect(page.get_by_text(re.compile('Hello from Wasm')).first).to_have_count(1)
-        page.get_by_role('button', name='Back', exact=True).dispatch_event('click')
+        # The browser's Back closes the conversation rather than leaving the page.
+        page.evaluate('history.back()')
         expect(page.get_by_role('button', name='Back', exact=True)).to_have_count(0)
         assert page.evaluate('serialFixture.gestures.every(Boolean)')
         assert page.evaluate('serialFixture.opens') == 2
@@ -169,17 +175,30 @@ try:
         expect(disconnect).to_have_count(1)
         page.evaluate('serialFixture.unplug()')
         expect(button).to_be_enabled()
+        expect(page.get_by_text(re.compile('The radio was disconnected'))).to_have_count(1)
         assert page.evaluate('serialFixture.closes') == 3
         # The connected radio is remembered, and reconnects from its own row.
         expect(page.get_by_text('Your radios', exact=True)).to_have_count(1)
         assert page.evaluate("JSON.parse(localStorage.getItem('meshcore-radios-v1'))[0].name") == 'browser-radio'
         page.get_by_role('button', name='Connect', exact=True).click(force=True)
         expect(disconnect).to_have_count(1)
+        # A reload connects again by itself and keeps the messages.
+        page.evaluate("sessionStorage.setItem('serial-fixture-granted', '1')")
+        page.reload(wait_until='networkidle')
+        expect(disconnect).to_have_count(1, timeout=15000)
+        assert page.evaluate('serialFixture.requests') == 0
+        channel.dispatch_event('click')
+        expect(page.get_by_text(re.compile('Hello from Wasm')).first).to_have_count(1)
+        page.get_by_role('button', name='Back', exact=True).dispatch_event('click')
+        expect(page.get_by_role('button', name='Back', exact=True)).to_have_count(0)
         disconnect.dispatch_event('click')
         forget = page.get_by_role('button', name='Forget', exact=True)
         expect(forget).to_have_count(1)
+        assert page.evaluate("Object.keys(localStorage).some(key => key.startsWith('meshcore-chat-v1.'))")
         forget.dispatch_event('click')
+        page.get_by_role('button', name='Forget radio', exact=True).dispatch_event('click')
         expect(page.get_by_text('Your radios', exact=True)).to_have_count(0)
+        assert not page.evaluate("Object.keys(localStorage).some(key => key.startsWith('meshcore-chat-v1.'))")
         assert page.evaluate("localStorage.getItem('meshcore-radios-v1')") == '[]'
         assert not errors, errors
         context.close()
@@ -189,8 +208,8 @@ try:
         page = unsupported.new_page()
         page.goto(f'http://127.0.0.1:{server.server_port}{PREFIX}', wait_until='networkidle')
         expect(page.get_by_role('button', name='Connect USB radio', exact=True)).to_be_disabled()
-        expect(page.get_by_text(re.compile('USB connections require Chrome or Edge'))).to_have_count(1)
+        expect(page.get_by_text(re.compile('This browser can.t connect to a USB radio'))).to_have_count(1)
         browser.close()
-        print('Wasm browser: project path, permission gesture, cancel/retry, failed handshake cleanup, companion handshake, chat send/history, disconnect/reconnect, unplug, saved radios and unsupported browser passed')
+        print('Wasm browser: project path, permission gesture, cancel/retry, Back, reload, failed handshake cleanup, companion handshake, chat send/history, disconnect/reconnect, unplug, saved radios and unsupported browser passed')
 finally:
     server.shutdown()
