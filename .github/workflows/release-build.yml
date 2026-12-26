@@ -48,6 +48,8 @@ jobs:
   desktop:
     name: Desktop release assets
     uses: ./.github/workflows/desktop-release.yml
+    secrets:
+      COO_MAVEN_TOKEN: ${{ secrets.COO_MAVEN_TOKEN }}
     permissions:
       contents: write
     with:
@@ -57,6 +59,8 @@ jobs:
   baseline-profiles:
     name: Generate baseline profiles
     uses: ./.github/workflows/baseline-profiles.yml
+    secrets:
+      COO_MAVEN_TOKEN: ${{ secrets.COO_MAVEN_TOKEN }}
     # For that workflow's `open-pr` job. It is skipped here, but GitHub refuses to start a run whose
     # called workflow asks for more than its caller grants.
     permissions:
