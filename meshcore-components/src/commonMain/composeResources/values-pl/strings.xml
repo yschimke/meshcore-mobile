@@ -99,4 +99,13 @@
     <item quantity="many">%1$d skoków</item>
     <item quantity="other">%1$d skoku</item>
   </plurals>
+  <string name="search_hint">Szukaj kontaktów i kanałów</string>
+  <string name="search_empty">Brak wyników dla „%1$s”</string>
+  <string name="preview_you">Ty: %1$s</string>
+  <plurals name="unread_messages">
+    <item quantity="one">%1$d nieprzeczytana wiadomość</item>
+    <item quantity="few">%1$d nieprzeczytane wiadomości</item>
+    <item quantity="many">%1$d nieprzeczytanych wiadomości</item>
+    <item quantity="other">%1$d nieprzeczytanej wiadomości</item>
+  </plurals>
 </resources>

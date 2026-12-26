@@ -3,6 +3,7 @@ package ee.schimke.meshcore.data.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import ee.schimke.meshcore.data.entity.ConversationSummary
 import ee.schimke.meshcore.data.entity.MessageEntity
 import ee.schimke.meshcore.data.entity.MessageKind
 import ee.schimke.meshcore.data.entity.MessageStatus
@@ -89,15 +90,35 @@ interface MessageDao {
   )
   suspend fun getRecentMessages(deviceId: String, limit: Int): List<MessageEntity>
 
+  // With a lone MAX(), SQLite takes the other columns from the row holding the maximum.
   @Query(
     """
-        SELECT * FROM message
+        SELECT *, MAX(timestampEpochMs) AS lastTimestampEpochMs, SUM(isRead = 0) AS unreadCount
+        FROM message
         WHERE deviceId = :deviceId
-        ORDER BY timestampEpochMs DESC
-        LIMIT 1
+        GROUP BY kind, contactPublicKeyHex, channelIndex
+        ORDER BY lastTimestampEpochMs DESC
     """,
   )
-  fun observeLatestMessage(deviceId: String): Flow<MessageEntity?>
+  fun observeConversations(deviceId: String): Flow<List<ConversationSummary>>
+
+  @Query(
+    """
+        UPDATE message SET isRead = 1
+        WHERE deviceId = :deviceId AND kind = 'DM' AND contactPublicKeyHex = :contactKeyHex
+          AND isRead = 0
+    """,
+  )
+  suspend fun markDmsRead(deviceId: String, contactKeyHex: String)
+
+  @Query(
+    """
+        UPDATE message SET isRead = 1
+        WHERE deviceId = :deviceId AND kind = 'CHANNEL' AND channelIndex = :channelIndex
+          AND isRead = 0
+    """,
+  )
+  suspend fun markChannelRead(deviceId: String, channelIndex: Int)
 
   @Query(
     """

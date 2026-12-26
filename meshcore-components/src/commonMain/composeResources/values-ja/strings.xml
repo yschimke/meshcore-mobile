@@ -96,4 +96,10 @@
   <plurals name="route_hops">
     <item quantity="other">%1$d ホップ</item>
   </plurals>
+  <string name="search_hint">連絡先とチャンネルを検索</string>
+  <string name="search_empty">「%1$s」に一致するものはありません</string>
+  <string name="preview_you">あなた: %1$s</string>
+  <plurals name="unread_messages">
+    <item quantity="other">未読メッセージ %1$d 件</item>
+  </plurals>
 </resources>

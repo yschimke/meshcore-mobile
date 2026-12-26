@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -23,11 +25,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ee.schimke.meshcore.components.generated.resources.Res
 import ee.schimke.meshcore.components.generated.resources.cd_battery
@@ -42,16 +49,20 @@ import ee.schimke.meshcore.components.generated.resources.contact_type_room
 import ee.schimke.meshcore.components.generated.resources.contact_type_sensor
 import ee.schimke.meshcore.components.generated.resources.label_device
 import ee.schimke.meshcore.components.generated.resources.label_no_contacts
+import ee.schimke.meshcore.components.generated.resources.preview_you
 import ee.schimke.meshcore.components.generated.resources.route_direct
 import ee.schimke.meshcore.components.generated.resources.route_flood
 import ee.schimke.meshcore.components.generated.resources.route_hops
+import ee.schimke.meshcore.components.generated.resources.unread_messages
 import ee.schimke.meshcore.components.ui.icons.MeshIcons
+import ee.schimke.meshcore.components.ui.theme.Dimens
 import ee.schimke.meshcore.core.model.BatteryInfo
 import ee.schimke.meshcore.core.model.ChannelInfo
 import ee.schimke.meshcore.core.model.Contact
 import ee.schimke.meshcore.core.model.ContactType
 import ee.schimke.meshcore.core.model.RadioSettings
 import ee.schimke.meshcore.core.model.SelfInfo
+import kotlin.time.Instant
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -202,6 +213,102 @@ private fun IconLabelRow(
   }
 }
 
+// --- Conversation rows ----------------------------------------------------
+
+/** The latest message of a conversation, shown in its contact or channel row. */
+@Immutable
+data class ConversationPreview(
+  val text: String,
+  val timestamp: Instant,
+  val isMine: Boolean = false,
+  /** Who wrote it, for a channel. */
+  val senderName: String? = null,
+  val unreadCount: Int = 0,
+)
+
+/** The most recent conversation first; entries without messages keep their order at the end. */
+internal fun <T> List<T>.newestFirst(preview: (T) -> ConversationPreview?): List<T> =
+  sortedByDescending {
+    preview(it)?.timestamp ?: Instant.DISTANT_PAST
+  }
+
+/** How many messages are unread. Shows at most "99+", and reads out the exact number. */
+@Composable
+internal fun UnreadBadge(count: Int, modifier: Modifier = Modifier) {
+  val description = pluralStringResource(Res.plurals.unread_messages, count, count)
+  Badge(
+    modifier = modifier.clearAndSetSemantics { contentDescription = description },
+    containerColor = MaterialTheme.colorScheme.primary,
+    contentColor = MaterialTheme.colorScheme.onPrimary,
+  ) {
+    Text(if (count > 99) "99+" else count.toString())
+  }
+}
+
+/**
+ * Name and second line of a contact or channel row. The second line is the latest message, or
+ * [summary] when there is none.
+ */
+@Composable
+private fun RowScope.ConversationText(
+  title: String,
+  summary: String,
+  preview: ConversationPreview?,
+) {
+  val unread = preview?.unreadCount ?: 0
+  val secondLine =
+    when {
+      preview == null -> summary
+      preview.isMine -> stringResource(Res.string.preview_you, preview.text)
+      preview.senderName != null -> "${preview.senderName}: ${preview.text}"
+      else -> preview.text
+    }
+  Column(
+    modifier = Modifier.weight(1f).padding(start = Dimens.M),
+    verticalArrangement = Arrangement.spacedBy(Dimens.XXS),
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(Dimens.S),
+    ) {
+      Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = if (unread > 0) FontWeight.Bold else null,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f),
+      )
+      if (preview != null) {
+        Text(
+          text = formatChatTimestamp(preview.timestamp),
+          style = MaterialTheme.typography.labelSmall,
+          color =
+            if (unread > 0) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+    }
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(Dimens.S),
+    ) {
+      Text(
+        text = secondLine.replace('\n', ' '),
+        style = MaterialTheme.typography.bodySmall,
+        color =
+          if (unread > 0) MaterialTheme.colorScheme.onSurface
+          else MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f),
+      )
+      if (unread > 0) UnreadBadge(unread)
+    }
+  }
+}
+
 // --- Contacts -------------------------------------------------------------
 
 private fun Contact.iconFor(): ImageVector =
@@ -234,11 +341,16 @@ private fun Contact.routeLabel(): String =
 @Composable fun Contact.summaryLabel(): String = typeLabel() + " · " + routeLabel()
 
 /**
- * Display-only row for a single contact. Uses a filled card with a leading type icon in a tinted
- * circle so contact kinds are distinguishable at a glance.
+ * Row for a single contact. Uses a filled card with a leading type icon in a tinted circle so
+ * contact kinds are distinguishable at a glance. [preview] adds the latest message.
  */
 @Composable
-fun ContactRow(contact: Contact, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+fun ContactRow(
+  contact: Contact,
+  modifier: Modifier = Modifier,
+  preview: ConversationPreview? = null,
+  onClick: (() -> Unit)? = null,
+) {
   val typeLabel = contact.typeLabel()
   Card(
     modifier = modifier.fillMaxWidth(),
@@ -268,21 +380,7 @@ fun ContactRow(contact: Contact, modifier: Modifier = Modifier, onClick: (() -> 
           )
         }
       }
-      Column(
-        modifier = Modifier.padding(start = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-      ) {
-        Text(
-          text = contact.name,
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-          text = contact.summaryLabel(),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
+      ConversationText(contact.name, contact.summaryLabel(), preview)
     }
   }
 }
@@ -343,7 +441,12 @@ fun ContactListEmpty(modifier: Modifier = Modifier) {
 // --- Channels ----------------------------------------------------------------
 
 @Composable
-fun ChannelRow(channel: ChannelInfo, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+fun ChannelRow(
+  channel: ChannelInfo,
+  modifier: Modifier = Modifier,
+  preview: ConversationPreview? = null,
+  onClick: (() -> Unit)? = null,
+) {
   val channelLabel = stringResource(Res.string.channel_index, channel.index)
   Card(
     modifier = modifier.fillMaxWidth(),
@@ -373,21 +476,7 @@ fun ChannelRow(channel: ChannelInfo, modifier: Modifier = Modifier, onClick: (()
           )
         }
       }
-      Column(
-        modifier = Modifier.padding(start = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-      ) {
-        Text(
-          text = channel.name.ifBlank { channelLabel },
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-          text = channelLabel,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
+      ConversationText(channel.name.ifBlank { channelLabel }, channelLabel, preview)
     }
   }
 }

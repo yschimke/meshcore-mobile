@@ -98,4 +98,12 @@
     <item quantity="many">%1$d saltos</item>
     <item quantity="other">%1$d saltos</item>
   </plurals>
+  <string name="search_hint">Buscar contatos e canais</string>
+  <string name="search_empty">Nenhum resultado para “%1$s”</string>
+  <string name="preview_you">Você: %1$s</string>
+  <plurals name="unread_messages">
+    <item quantity="one">%1$d mensagem não lida</item>
+    <item quantity="many">%1$d de mensagens não lidas</item>
+    <item quantity="other">%1$d mensagens não lidas</item>
+  </plurals>
 </resources>

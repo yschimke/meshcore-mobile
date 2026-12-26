@@ -7,6 +7,7 @@ import ee.schimke.meshcore.core.model.Contact
 import ee.schimke.meshcore.core.model.ContactType
 import ee.schimke.meshcore.core.model.PublicKey
 import ee.schimke.meshcore.core.model.RadioSettings
+import ee.schimke.meshcore.core.model.ReceivedChannelMessage
 import ee.schimke.meshcore.core.model.ReceivedDirectMessage
 import ee.schimke.meshcore.core.model.SelfInfo
 import ee.schimke.meshcore.core.protocol.TextType
@@ -153,6 +154,38 @@ val MeshcoreRepositoryTest by testSuite {
         assertEquals(1, repo.getRecentMessages("ble:aa").size, "duplicate DM should be ignored")
       }
 
+      test("conversations show the newest message and count unread until marked read") {
+        repo.upsertDevice("ble:aa", "Node", SavedTransport.Ble("aa", null))
+        repo.upsertDevice("usb:bb", "Other", SavedTransport.Ble("bb", null))
+        val alice = pubKey(0x11)
+        val bob = pubKey(0x22)
+        // Newest first in arrival order too: the row must come from the timestamp, not the insert.
+        repo.insertReceivedDm("ble:aa", dm(alice, 3_000, "alice new"), alice.toHex())
+        repo.insertReceivedDm("ble:aa", dm(alice, 1_000, "alice old"), alice.toHex())
+        repo.insertReceivedDm("ble:aa", dm(bob, 2_000, "bob"), bob.toHex())
+        repo.insertSentDm("ble:aa", bob.toHex(), "reply", Instant.fromEpochSeconds(4_000), null)
+        repo.insertReceivedChannelMessage("ble:aa", channelMessage(0, 5_000, "eve: hi"))
+        repo.insertReceivedChannelMessage("ble:aa", channelMessage(1, 500, "eve: other channel"))
+        repo.insertReceivedDm("usb:bb", dm(alice, 9_000, "other radio"), alice.toHex())
+
+        suspend fun summary() =
+          repo.observeConversations("ble:aa").first().map { it.lastMessage.text to it.unreadCount }
+
+        assertEquals(
+          listOf("hi" to 1, "reply" to 1, "alice new" to 2, "other channel" to 1),
+          summary(),
+        )
+
+        repo.markDmsRead("ble:aa", alice.toHex())
+        repo.markChannelRead("ble:aa", 0)
+
+        assertEquals(
+          listOf("hi" to 0, "reply" to 1, "alice new" to 0, "other channel" to 1),
+          summary(),
+        )
+        assertEquals(1, repo.observeConversations("usb:bb").first().single().unreadCount)
+      }
+
       test("interrupted sends become failed on every device and settled sends are kept") {
         val contactHex = pubKey(0x99).toHex()
         val sends =
@@ -183,6 +216,26 @@ val MeshcoreRepositoryTest by testSuite {
 
 private fun pubKey(fill: Int): PublicKey =
   PublicKey.fromBytes(ByteString(*ByteArray(32) { fill.toByte() }))
+
+private fun dm(sender: PublicKey, epochSeconds: Long, text: String) =
+  ReceivedDirectMessage(
+    snr = 10,
+    senderPrefix = sender,
+    pathLength = 0,
+    timestamp = Instant.fromEpochSeconds(epochSeconds),
+    textType = TextType.Plain,
+    text = text,
+  )
+
+private fun channelMessage(index: Int, epochSeconds: Long, body: String) =
+  ReceivedChannelMessage(
+    snr = 10,
+    channelIndex = index,
+    pathLength = 0,
+    timestamp = Instant.fromEpochSeconds(epochSeconds),
+    textType = TextType.Plain,
+    body = body,
+  )
 
 private fun selfInfo(name: String, key: PublicKey): SelfInfo =
   SelfInfo(
