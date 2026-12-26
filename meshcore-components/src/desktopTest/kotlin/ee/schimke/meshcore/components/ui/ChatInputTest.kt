@@ -49,21 +49,29 @@ val ChatInputTest by testSuite {
     }
   }
 
-  test("releasing modifier before enter does not submit") {
-    runComposeUiTest {
-      var sends = 0
-      setContent { MaterialTheme { ChatInput("hello", {}, { sends++ }) } }
-      for (modifier in listOf(Key.ShiftLeft, Key.CtrlLeft, Key.AltLeft, Key.MetaLeft)) {
-        onNode(hasSetTextAction()).performClick().performKeyInput {
-          keyDown(modifier)
-          keyDown(Key.Enter)
-          keyUp(modifier)
-          keyUp(Key.Enter)
+  testSuite("releasing a modifier before enter does not submit") {
+    for ((name, modifier) in
+      listOf(
+        "shift" to Key.ShiftLeft,
+        "ctrl" to Key.CtrlLeft,
+        "alt" to Key.AltLeft,
+        "meta" to Key.MetaLeft,
+      )) {
+      test(name) {
+        runComposeUiTest {
+          var sends = 0
+          setContent { MaterialTheme { ChatInput("hello", {}, { sends++ }) } }
+          onNode(hasSetTextAction()).performClick().performKeyInput {
+            keyDown(modifier)
+            keyDown(Key.Enter)
+            keyUp(modifier)
+            keyUp(Key.Enter)
+          }
+          runOnIdle { assertEquals(0, sends) }
+          onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
+          runOnIdle { assertEquals(1, sends) }
         }
       }
-      runOnIdle { assertEquals(0, sends) }
-      onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
-      runOnIdle { assertEquals(1, sends) }
     }
   }
 }
