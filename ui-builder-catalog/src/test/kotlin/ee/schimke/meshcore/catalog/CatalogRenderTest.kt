@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalTestApi::class)
+
 package ee.schimke.meshcore.catalog
 
 import androidx.compose.material3.Surface
@@ -46,7 +48,6 @@ import kotlin.test.*
 import kotlin.time.Instant
 import kotlinx.serialization.json.*
 
-@OptIn(ExperimentalTestApi::class)
 val CatalogRenderTest by testSuite {
   test(
     "native ChatInput and typed catalog draw the same pixels then dispatch real edits and send",
