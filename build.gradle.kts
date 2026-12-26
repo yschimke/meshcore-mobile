@@ -31,12 +31,36 @@ plugins {
   alias(libs.plugins.protobuf) apply false
   alias(libs.plugins.ktfmt) apply false
   alias(libs.plugins.tapmoc) apply false
+  alias(libs.plugins.testballoon) apply false
 }
 
 subprojects {
   apply(plugin = rootProject.libs.plugins.ktfmt.get().pluginId)
   extensions.configure<com.ncorti.ktfmt.gradle.KtfmtExtension> {
     googleStyle()
+  }
+}
+
+// JVM and Android unit tests are written with TestBalloon and run on the JUnit 6 platform. On Android
+// TestBalloon runs through JUnit 4, so those modules need `junit:junit` and the vintage engine, without
+// which the platform leaves their tests out and still reports success.
+subprojects {
+  val libs = rootProject.libs
+  // Not compose-preview's own render tasks (`composePreviewRender`, ...), which are JUnit 4.
+  tasks.withType<Test>().configureEach {
+    if (!name.startsWith("composePreview")) useJUnitPlatform()
+  }
+  configurations
+    .matching {
+      it.name in setOf("testRuntimeOnly", "jvmTestRuntimeOnly", "desktopTestRuntimeOnly")
+    }
+    .configureEach {
+      val dependencies = project.dependencies
+      dependencies.add(name, dependencies.platform(libs.junit.bom))
+      dependencies.add(name, libs.junit.platform.launcher)
+    }
+  pluginManager.withPlugin("com.android.application") {
+    dependencies.add("testRuntimeOnly", libs.junit.vintage.engine)
   }
 }
 

@@ -3,6 +3,7 @@ plugins {
   // Android target is configured via `kotlin { android { ... } }` below.
   alias(libs.plugins.kotlinMultiplatform)
   alias(libs.plugins.androidKotlinMultiplatformLibrary)
+  alias(libs.plugins.testballoon)
 }
 
 kotlin {
@@ -27,6 +28,7 @@ kotlin {
     }
     commonTest.dependencies {
       implementation(libs.kotlin.test)
+      implementation(libs.testballoon.framework.core)
       implementation(libs.kotlinx.coroutines.test)
     }
   }

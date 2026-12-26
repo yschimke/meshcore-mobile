@@ -3,6 +3,7 @@ plugins {
   alias(libs.plugins.androidKotlinMultiplatformLibrary)
   alias(libs.plugins.ksp)
   alias(libs.plugins.room)
+  alias(libs.plugins.testballoon)
 }
 
 kotlin {
@@ -26,6 +27,7 @@ kotlin {
     }
     jvmTest.dependencies {
       implementation(libs.kotlin.test)
+      implementation(libs.testballoon.framework.core)
       implementation(libs.kotlinx.coroutines.test)
       implementation(libs.room.runtime)
       implementation(libs.sqlite.bundled)

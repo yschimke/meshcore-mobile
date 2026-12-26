@@ -2,56 +2,49 @@ package ee.schimke.meshcore.app
 
 import android.app.ApplicationExitInfo
 import android.content.ComponentCallbacks2
+import de.infix.testBalloon.framework.core.testSuite
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Test
 
-class MeshcoreMemoryTest {
-  @Test
-  fun shouldTrimMemoryRespondsToRunningLowCriticalUiHiddenAndBackground() {
-    assertFalse(MeshcoreMemory.shouldTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE))
-    assertTrue(MeshcoreMemory.shouldTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW))
-    assertTrue(MeshcoreMemory.shouldTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL))
-    assertTrue(MeshcoreMemory.shouldTrimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN))
-    assertTrue(MeshcoreMemory.shouldTrimMemory(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND))
-    assertTrue(MeshcoreMemory.shouldTrimMemory(ComponentCallbacks2.TRIM_MEMORY_COMPLETE))
+val MeshcoreMemoryTest by testSuite {
+  testSuite("should trim memory") {
+    for ((level, value, trims) in
+      listOf(
+        Triple("running moderate", ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE, false),
+        Triple("running low", ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW, true),
+        Triple("running critical", ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL, true),
+        Triple("ui hidden", ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN, true),
+        Triple("background", ComponentCallbacks2.TRIM_MEMORY_BACKGROUND, true),
+        Triple("complete", ComponentCallbacks2.TRIM_MEMORY_COMPLETE, true),
+      )) {
+      test("$level: $trims") { assertEquals(trims, MeshcoreMemory.shouldTrimMemory(value)) }
+    }
   }
 
-  @Test
-  fun classifiesMemoryAndAnomalyExitReasons() {
-    assertEquals(
-      "memory_limiter",
-      MeshcoreMemory.classifyExitReason(MeshcoreMemory.REASON_MEMORY_LIMITER, null),
-    )
-    assertEquals(
-      "anomaly",
-      MeshcoreMemory.classifyExitReason(MeshcoreMemory.REASON_ANOMALY, "thread leak"),
-    )
-    assertEquals(
-      "low_memory",
-      MeshcoreMemory.classifyExitReason(ApplicationExitInfo.REASON_LOW_MEMORY, null),
-    )
-    assertEquals(
-      "excessive_resource_usage",
-      MeshcoreMemory.classifyExitReason(ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE, null),
-    )
-    assertEquals(
-      "memory_limiter_legacy",
-      MeshcoreMemory.classifyExitReason(
-        ApplicationExitInfo.REASON_OTHER,
-        "MemoryLimiter:AnonSwap",
-      ),
-    )
-    assertNull(MeshcoreMemory.classifyExitReason(ApplicationExitInfo.REASON_EXIT_SELF, null))
-    assertNull(
-      MeshcoreMemory.classifyExitReason(ApplicationExitInfo.REASON_OTHER, "package update"),
-    )
+  testSuite("exit reasons are classified") {
+    for ((reason, description, expected) in
+      listOf(
+        Triple(MeshcoreMemory.REASON_MEMORY_LIMITER, null, "memory_limiter"),
+        Triple(MeshcoreMemory.REASON_ANOMALY, "thread leak", "anomaly"),
+        Triple(ApplicationExitInfo.REASON_LOW_MEMORY, null, "low_memory"),
+        Triple(
+          ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
+          null,
+          "excessive_resource_usage",
+        ),
+        Triple(ApplicationExitInfo.REASON_OTHER, "MemoryLimiter:AnonSwap", "memory_limiter_legacy"),
+        Triple(ApplicationExitInfo.REASON_EXIT_SELF, null, null),
+        Triple(ApplicationExitInfo.REASON_OTHER, "package update", null),
+      )) {
+      test("reason $reason, description $description: $expected") {
+        assertEquals(expected, MeshcoreMemory.classifyExitReason(reason, description))
+      }
+    }
   }
 
-  @Test
-  fun overBudgetBackoffEmitsFirstImmediatelyThenBacksOffWithWindowCountsAndResets() {
+  test("over budget backoff emits first immediately then backs off with window counts and resets") {
     val mb = 1024L * 1024L
     val backoff =
       OverBudgetBackoff(
@@ -127,8 +120,7 @@ class MeshcoreMemoryTest {
     assertEquals(0L, fresh.single().windowSeconds)
   }
 
-  @Test
-  fun overBudgetBackoffResetsAfterQuietEvenWithPendingHitsInLongWindow() {
+  test("over budget backoff resets after quiet even with pending hits in long window") {
     val mb = 1024L * 1024L
     val backoff =
       OverBudgetBackoff(
@@ -182,8 +174,7 @@ class MeshcoreMemoryTest {
     assertEquals(50_000L, backoff.flushDelayMs(renewedAt + 10_000L))
   }
 
-  @Test
-  fun overBudgetBackoffTagsReportsWithItsScope() {
+  test("over budget backoff tags reports with its scope") {
     val mb = 1024L * 1024L
     val packageBackoff = OverBudgetBackoff(BudgetScope.Package)
     val processBackoff = OverBudgetBackoff(BudgetScope.Process)
@@ -206,8 +197,7 @@ class MeshcoreMemoryTest {
     assertEquals("process", BudgetScope.Process.key)
   }
 
-  @Test
-  fun overBudgetReleaseGateAllowsOneReleasePerIntervalAcrossCallbacks() {
+  test("over budget release gate allows one release per interval across callbacks") {
     val gate = OverBudgetReleaseGate(minIntervalMs = 30_000L)
 
     // The first callback releases; the once-a-second callbacks that follow do not.
@@ -221,15 +211,13 @@ class MeshcoreMemoryTest {
     assertTrue(gate.tryRelease(nowMs = 65_000L))
   }
 
-  @Test
-  fun overBudgetReleaseGateAllowsTheFirstReleaseAtAnyClock() {
+  test("over budget release gate allows the first release at any clock") {
     // elapsedRealtime can be small right after boot; the first callback must still release.
     assertTrue(OverBudgetReleaseGate().tryRelease(nowMs = 0L))
     assertTrue(OverBudgetReleaseGate().tryRelease(nowMs = Long.MAX_VALUE))
   }
 
-  @Test
-  fun overBudgetReleaseGateDefaultsToThirtySeconds() {
+  test("over budget release gate defaults to thirty seconds") {
     val gate = OverBudgetReleaseGate()
     assertTrue(gate.tryRelease(nowMs = 1_000L))
     assertFalse(gate.tryRelease(nowMs = 1_000L + OverBudgetReleaseGate.DEFAULT_MIN_INTERVAL_MS - 1))

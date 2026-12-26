@@ -2,6 +2,7 @@ plugins {
   alias(libs.plugins.kotlinJvm)
   alias(libs.plugins.composeMultiplatform)
   alias(libs.plugins.composeCompiler)
+  alias(libs.plugins.testballoon)
 }
 
 kotlin { jvmToolchain(21) }
@@ -17,8 +18,8 @@ dependencies {
   implementation(libs.compose.adaptive.layout)
   implementation(libs.compose.adaptive.navigation)
   testImplementation(kotlin("test"))
+  testImplementation(libs.testballoon.framework.core)
   testImplementation(libs.compose.uiTest)
-  testImplementation(libs.compose.uiTestJunit4)
 }
 
 tasks.register<JavaExec>("renderPilot") {

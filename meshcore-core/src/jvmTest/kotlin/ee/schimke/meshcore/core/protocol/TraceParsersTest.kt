@@ -1,7 +1,7 @@
 package ee.schimke.meshcore.core.protocol
 
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.meshcore.core.model.MeshEvent
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -13,18 +13,15 @@ import kotlinx.io.bytestring.ByteString
  * hex frame per line; outgoing frames are captured locally under `traces/` (gitignored) but are not
  * shipped.
  */
-class TraceParsersTest {
-
-  @Test
-  fun startup_yields_selfInfo_and_deviceInfo() {
+val TraceParsersTest by testSuite {
+  test("startup yields self info and device info") {
     val events = parseTrace("startup.rx")
     // A typical infos run is: SelfInfo, DeviceInfo, [SelfInfo again].
     assertTrue(events.any { it is MeshEvent.SelfInfoEvent }, "expected SelfInfo in startup trace")
     assertTrue(events.any { it is MeshEvent.Device }, "expected DeviceInfo in startup trace")
   }
 
-  @Test
-  fun all_features_trace_has_no_raws_for_known_codes() {
+  test("all features trace has no raws for known codes") {
     val events = parseTrace("all_features.rx")
     // Count the flavours we expect to see.
     val contactStarts = events.count { it is MeshEvent.ContactsStart }
@@ -37,8 +34,7 @@ class TraceParsersTest {
     assertTrue(channels >= 1, "no ChannelInfo events parsed")
   }
 
-  @Test
-  fun login_room_trace_has_loginSuccess_with_expected_prefix() {
+  test("login room trace has login success with expected prefix") {
     val events = parseTrace("login_room.rx")
     val ok = events.filterIsInstance<MeshEvent.LoginSuccess>()
     assertEquals(1, ok.size, "expected exactly one LoginSuccess in successful-login trace")
@@ -46,8 +42,7 @@ class TraceParsersTest {
     assertEquals("f1f680c13cb6", ok[0].publicKey.toHex())
   }
 
-  @Test
-  fun login_fail_trace_contains_no_loginSuccess() {
+  test("login fail trace contains no login success") {
     val events = parseTrace("login_fail.rx")
     // Real room servers silently drop bad passwords, so we see RX-log pushes
     // (0x88 → Raw) but never a LoginSuccess nor LoginFail.
@@ -56,24 +51,24 @@ class TraceParsersTest {
       "unexpected LoginSuccess in login-fail trace",
     )
   }
+}
 
-  // ── Helpers ─────────────────────────────────────────────────────────────
+// ── Helpers ─────────────────────────────────────────────────────────────
 
-  private fun parseTrace(name: String): List<MeshEvent> {
-    val stream =
-      javaClass.classLoader.getResourceAsStream("traces/$name")
-        ?: fail("fixture not found on classpath: traces/$name")
-    return stream.bufferedReader().useLines { lines ->
-      lines.filter { it.isNotBlank() }.map { Parsers.parse(hexDecode(it.trim())) }.toList()
-    }
+private fun parseTrace(name: String): List<MeshEvent> {
+  val stream =
+    checkNotNull(Parsers::class.java.classLoader).getResourceAsStream("traces/$name")
+      ?: fail("fixture not found on classpath: traces/$name")
+  return stream.bufferedReader().useLines { lines ->
+    lines.filter { it.isNotBlank() }.map { Parsers.parse(hexDecode(it.trim())) }.toList()
   }
+}
 
-  private fun hexDecode(hex: String): ByteString {
-    require(hex.length % 2 == 0) { "odd-length hex: '$hex'" }
-    val out = ByteArray(hex.length / 2)
-    for (i in out.indices) {
-      out[i] = ((hex[2 * i].digitToInt(16) shl 4) or hex[2 * i + 1].digitToInt(16)).toByte()
-    }
-    return ByteString(*out)
+private fun hexDecode(hex: String): ByteString {
+  require(hex.length % 2 == 0) { "odd-length hex: '$hex'" }
+  val out = ByteArray(hex.length / 2)
+  for (i in out.indices) {
+    out[i] = ((hex[2 * i].digitToInt(16) shl 4) or hex[2 * i + 1].digitToInt(16)).toByte()
   }
+  return ByteString(*out)
 }

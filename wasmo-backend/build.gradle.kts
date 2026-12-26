@@ -5,6 +5,7 @@ import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 plugins {
   alias(libs.plugins.kotlinMultiplatform)
   alias(libs.plugins.ktfmt)
+  alias(libs.plugins.testballoon)
 }
 
 ktfmt { googleStyle() }
@@ -27,6 +28,9 @@ kotlin {
     jvmTest.dependencies {
       implementation("wasmo:platform-testing")
       implementation(libs.kotlin.test)
+      implementation(libs.testballoon.framework.core)
+      runtimeOnly(project.dependencies.platform(libs.junit.bom))
+      runtimeOnly(libs.junit.platform.launcher)
       implementation(wasmo.kotlinx.coroutines.test)
     }
   }

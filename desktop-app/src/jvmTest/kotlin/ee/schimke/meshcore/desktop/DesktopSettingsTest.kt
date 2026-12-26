@@ -1,21 +1,19 @@
 package ee.schimke.meshcore.desktop
 
+import de.infix.testBalloon.framework.core.testSuite
 import java.awt.Rectangle
 import java.nio.file.Files
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class DesktopSettingsTest {
-  @Test
-  fun removedMonitorAndOversizedWindowAreRecovered() {
+val DesktopSettingsTest by testSuite {
+  test("removed monitor and oversized window are recovered") {
     val screen = Rectangle(0, 30, 1280, 690)
     val restored = restoreBounds(Rectangle(2500, -400, 1800, 1200), listOf(screen))
     assertEquals(screen, restored)
   }
 
-  @Test
-  fun windowStaysOnItsNegativeCoordinateMonitor() {
+  test("window stays on its negative coordinate monitor") {
     val bounds = Rectangle(-1500, 100, 900, 700)
     assertEquals(
       bounds,
@@ -26,8 +24,7 @@ class DesktopSettingsTest {
     )
   }
 
-  @Test
-  fun preferencesSurviveRestart() {
+  test("preferences survive restart") {
     val directory = Files.createTempDirectory("meshcore-settings").toFile()
     try {
       val file = directory.resolve("desktop.properties")
@@ -41,8 +38,7 @@ class DesktopSettingsTest {
     }
   }
 
-  @Test
-  fun malformedSettingsUseSafeDefaults() {
+  test("malformed settings use safe defaults") {
     val directory = Files.createTempDirectory("meshcore-settings").toFile()
     try {
       val file = directory.resolve("desktop.properties")

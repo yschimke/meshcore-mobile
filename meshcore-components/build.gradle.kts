@@ -10,6 +10,7 @@ plugins {
   // so a KMP-Android library that *does* have previews must apply the plugin
   // explicitly to expose its desktop previews (DeviceBody) to design-parity.
   alias(libs.plugins.composePreview)
+  alias(libs.plugins.testballoon)
 }
 
 kotlin {
@@ -67,7 +68,8 @@ kotlin {
     getByName("desktopMain").dependsOn(catalogMain)
     getByName("desktopTest").dependencies {
       implementation(libs.kotlin.test)
-      implementation(libs.compose.uiTestJunit4)
+      implementation(libs.testballoon.framework.core)
+      implementation(libs.compose.uiTest)
     }
     val androidMain by getting {
       dependsOn(catalogMain)
