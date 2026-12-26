@@ -28,7 +28,12 @@ dependencyResolutionManagement {
       }
     }
     mavenCentral()
-    maven("https://jitpack.io")
+    // JitPack builds from GitHub on request and is slow to answer, so it only serves the one library
+    // that isn't on Maven Central, which `dev.mcarr.usb:library-android` depends on.
+    exclusiveContent {
+      forRepository { maven("https://jitpack.io") }
+      filter { includeModule("com.github.mik3y", "usb-serial-for-android") }
+    }
   }
 }
 

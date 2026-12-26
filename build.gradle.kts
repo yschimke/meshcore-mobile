@@ -3,7 +3,13 @@
 buildscript {
   if (rootDir.resolve("app/google-services.json").isFile) {
     repositories {
-      google()
+      google {
+        mavenContent {
+          includeGroupAndSubgroups("androidx")
+          includeGroupAndSubgroups("com.android")
+          includeGroupAndSubgroups("com.google")
+        }
+      }
       mavenCentral()
       gradlePluginPortal()
     }
