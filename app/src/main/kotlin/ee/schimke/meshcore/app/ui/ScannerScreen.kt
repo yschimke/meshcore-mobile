@@ -25,7 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -33,7 +32,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -99,21 +98,15 @@ fun ScannerScreen(
     if (uiState !is ConnectionUiState.Idle) onConnect()
   }
 
-  // Room answers within a frame or two; the first tab depends on whether anything is saved.
   val devices = savedDevices
-  if (devices == null) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {}
-    return
-  }
-
   ScannerBody(
     onOpenSettings = onOpenSettings,
     developerMode = developerMode,
     // With nothing saved yet, the only useful thing to do is look for a radio.
-    initialTab = if (devices.isEmpty()) BLUETOOTH_TAB else SAVED_TAB,
+    initialTab = devices?.let { if (it.isEmpty()) BLUETOOTH_TAB else SAVED_TAB },
     savedContent = { showBluetooth ->
       SavedDevicesPanel(
-        devices = devices,
+        devices = devices ?: return@ScannerBody,
         onFindRadio = showBluetooth,
         busy = busy,
         connectedDeviceId = connectedDeviceId,
@@ -178,11 +171,14 @@ fun ScannerBody(
   modifier: Modifier = Modifier,
   onOpenSettings: () -> Unit = {},
   developerMode: Boolean = false,
-  initialTab: Int = SAVED_TAB,
+  // Null while it isn't known yet: the tabs show, with none of them open.
+  initialTab: Int? = SAVED_TAB,
 ) {
-  var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) }
+  var selectedTab by rememberSaveable { mutableStateOf(initialTab) }
+  // Only the first answer counts, and not over a tab the user has already picked.
+  LaunchedEffect(initialTab) { if (selectedTab == null) selectedTab = initialTab }
   // USB / TCP are tabs 2 and 3; fall back to Saved if developer options are turned off.
-  val tab = if (!developerMode && selectedTab > 1) 0 else selectedTab
+  val tab = selectedTab?.let { if (!developerMode && it > 1) SAVED_TAB else it }
   Scaffold(
     topBar = {
       TopAppBar(
@@ -213,7 +209,7 @@ fun ScannerBody(
   ) { padding ->
     Column(modifier = Modifier.padding(padding).fillMaxSize()) {
       PrimaryTabRow(
-        selectedTabIndex = tab,
+        selectedTabIndex = tab ?: SAVED_TAB,
         containerColor = MaterialTheme.colorScheme.surface,
       ) {
         TransportTab(
