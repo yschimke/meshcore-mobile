@@ -23,7 +23,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: yschimke/compose-ai-tools/.github/workflows/compose-preview-reusable.yml@2f91b8e3b158d70919e9926ce46f26fd348c1319
+    uses: yschimke/compose-ai-tools/.github/workflows/compose-preview-reusable.yml@v2.115.4
     with:
       pr-number: ${{ inputs.pr_number || '' }}
       artifact-repository: yschimke/meshcore-mobile-out

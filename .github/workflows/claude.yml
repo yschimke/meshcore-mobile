@@ -64,6 +64,7 @@ jobs:
           # before/after evidence.
           fetch-depth: 0
           persist-credentials: false
+      # gradle-central-mirror: allow-unauthenticated
       - uses: ./.github/actions/setup
         with:
           cache-read-only: true

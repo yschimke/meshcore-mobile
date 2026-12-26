@@ -83,6 +83,9 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup
         with:
+          coo-maven-url: ${{ vars.COO_MAVEN_URL }}
+          coo-maven-user: ${{ vars.COO_MAVEN_USER }}
+          coo-maven-token: ${{ secrets.COO_MAVEN_TOKEN }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - run: ./gradlew :app:assembleDebug :wear:assembleDebug --stacktrace
@@ -115,6 +118,9 @@ jobs:
       - if: env.RUN_GRADLE == 'true'
         uses: ./.github/actions/setup
         with:
+          coo-maven-url: ${{ vars.COO_MAVEN_URL }}
+          coo-maven-user: ${{ vars.COO_MAVEN_USER }}
+          coo-maven-token: ${{ secrets.COO_MAVEN_TOKEN }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - if: env.RUN_GRADLE == 'true'
@@ -143,6 +149,9 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup
         with:
+          coo-maven-url: ${{ vars.COO_MAVEN_URL }}
+          coo-maven-user: ${{ vars.COO_MAVEN_USER }}
+          coo-maven-token: ${{ secrets.COO_MAVEN_TOKEN }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - run: ./gradlew lintDebug --stacktrace

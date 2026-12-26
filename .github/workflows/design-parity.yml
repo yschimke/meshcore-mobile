@@ -47,6 +47,10 @@ jobs:
       # configure even though its candidates render on CMP desktop (Skiko), and
       # the :app component candidates render on the Android backend outright.
       - uses: ./.github/actions/setup
+        with:
+          coo-maven-url: ${{ vars.COO_MAVEN_URL }}
+          coo-maven-user: ${{ vars.COO_MAVEN_USER }}
+          coo-maven-token: ${{ secrets.COO_MAVEN_TOKEN }}
 
       # The consumer-facing CLI install (downloads a release, doesn't build from
       # source). Used here to run `bundle pack` ourselves rather than the `apply`

@@ -37,6 +37,9 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup
         with:
+          coo-maven-url: ${{ vars.COO_MAVEN_URL }}
+          coo-maven-user: ${{ vars.COO_MAVEN_USER }}
+          coo-maven-token: ${{ secrets.COO_MAVEN_TOKEN }}
           cache-read-only: 'true'
       - name: Prepare the pinned Binaryen through the release API
         env:
