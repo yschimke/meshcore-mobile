@@ -38,6 +38,13 @@
   `meshcore-transport-{ble,tcp,usb,webserial}` transports).
 - Build: `./gradlew assembleDebug` for debug APKs;
   `./gradlew test lintDebug ktfmtCheck` mirrors what CI runs.
+- **Write tests with TestBalloon**: `val FooTest by testSuite { test("what it does") { … } }`, in a
+  module that applies `alias(libs.plugins.testballoon)`. Loop around `test`, not inside one, so each
+  case is a test with its own name; keep that name short in a Robolectric test, where it becomes a
+  directory name. State a test changes goes in a `testFixture`. Robolectric tests go in a
+  `RobolectricTestSuiteContent` class registered in its package's `RobolectricSuites.kt`, not in the
+  same file. `--tests` needs a trailing wildcard (`'*FooTest*'`). Only the baseline profile modules
+  stay on JUnit 4 (AndroidX's runner).
 - JDK: 21 (configured via `gradle/gradle-daemon-jvm.properties`; do not
   pin a specific vendor).
 - Cloud / remote agent sandboxes need an Android SDK — see

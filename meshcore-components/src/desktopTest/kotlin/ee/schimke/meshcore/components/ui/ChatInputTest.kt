@@ -2,65 +2,68 @@ package ee.schimke.meshcore.components.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import kotlin.test.Test
+import androidx.compose.ui.test.v2.runComposeUiTest
+import de.infix.testBalloon.framework.core.testSuite
 import kotlin.test.assertEquals
-import org.junit.Rule
 
-class ChatInputTest {
-  @get:Rule val compose = createComposeRule()
-
-  @Test
-  fun holdingEnterSubmitsOnlyOnRelease() {
-    var sends = 0
-    compose.setContent { MaterialTheme { ChatInput("hello", {}, { sends++ }) } }
-    compose.onNode(hasSetTextAction()).performClick().performKeyInput {
-      keyDown(Key.Enter)
-      advanceEventTime(1000)
-    }
-    compose.runOnIdle { assertEquals(0, sends) }
-    compose.onNode(hasSetTextAction()).performKeyInput { keyUp(Key.Enter) }
-    compose.runOnIdle { assertEquals(1, sends) }
-  }
-
-  @Test
-  fun modifiedEnterDoesNotSubmit() {
-    var sends = 0
-    compose.setContent { MaterialTheme { ChatInput("hello", {}, { sends++ }) } }
-    compose.onNode(hasSetTextAction()).performClick().performKeyInput {
-      keyDown(Key.ShiftLeft)
-      pressKey(Key.Enter)
-      keyUp(Key.ShiftLeft)
-    }
-    compose.runOnIdle { assertEquals(0, sends) }
-  }
-
-  @Test
-  fun blankMessageDoesNotSubmit() {
-    var sends = 0
-    compose.setContent { MaterialTheme { ChatInput("   ", {}, { sends++ }) } }
-    compose.onNode(hasSetTextAction()).performClick().performKeyInput { pressKey(Key.Enter) }
-    compose.runOnIdle { assertEquals(0, sends) }
-  }
-
-  @Test
-  fun releasingModifierBeforeEnterDoesNotSubmit() {
-    var sends = 0
-    compose.setContent { MaterialTheme { ChatInput("hello", {}, { sends++ }) } }
-    for (modifier in listOf(Key.ShiftLeft, Key.CtrlLeft, Key.AltLeft, Key.MetaLeft)) {
-      compose.onNode(hasSetTextAction()).performClick().performKeyInput {
-        keyDown(modifier)
+@OptIn(ExperimentalTestApi::class)
+val ChatInputTest by testSuite {
+  test("holding enter submits only on release") {
+    runComposeUiTest {
+      var sends = 0
+      setContent { MaterialTheme { ChatInput("hello", {}, { sends++ }) } }
+      onNode(hasSetTextAction()).performClick().performKeyInput {
         keyDown(Key.Enter)
-        keyUp(modifier)
-        keyUp(Key.Enter)
+        advanceEventTime(1000)
       }
+      runOnIdle { assertEquals(0, sends) }
+      onNode(hasSetTextAction()).performKeyInput { keyUp(Key.Enter) }
+      runOnIdle { assertEquals(1, sends) }
     }
-    compose.runOnIdle { assertEquals(0, sends) }
-    compose.onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
-    compose.runOnIdle { assertEquals(1, sends) }
+  }
+
+  test("modified enter does not submit") {
+    runComposeUiTest {
+      var sends = 0
+      setContent { MaterialTheme { ChatInput("hello", {}, { sends++ }) } }
+      onNode(hasSetTextAction()).performClick().performKeyInput {
+        keyDown(Key.ShiftLeft)
+        pressKey(Key.Enter)
+        keyUp(Key.ShiftLeft)
+      }
+      runOnIdle { assertEquals(0, sends) }
+    }
+  }
+
+  test("blank message does not submit") {
+    runComposeUiTest {
+      var sends = 0
+      setContent { MaterialTheme { ChatInput("   ", {}, { sends++ }) } }
+      onNode(hasSetTextAction()).performClick().performKeyInput { pressKey(Key.Enter) }
+      runOnIdle { assertEquals(0, sends) }
+    }
+  }
+
+  test("releasing modifier before enter does not submit") {
+    runComposeUiTest {
+      var sends = 0
+      setContent { MaterialTheme { ChatInput("hello", {}, { sends++ }) } }
+      for (modifier in listOf(Key.ShiftLeft, Key.CtrlLeft, Key.AltLeft, Key.MetaLeft)) {
+        onNode(hasSetTextAction()).performClick().performKeyInput {
+          keyDown(modifier)
+          keyDown(Key.Enter)
+          keyUp(modifier)
+          keyUp(Key.Enter)
+        }
+      }
+      runOnIdle { assertEquals(0, sends) }
+      onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
+      runOnIdle { assertEquals(1, sends) }
+    }
   }
 }

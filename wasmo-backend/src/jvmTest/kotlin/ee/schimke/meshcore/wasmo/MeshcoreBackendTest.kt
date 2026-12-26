@@ -1,11 +1,10 @@
 package ee.schimke.meshcore.wasmo
 
-import kotlin.test.Test
+import de.infix.testBalloon.framework.core.testSuite
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -68,10 +67,9 @@ private suspend fun MeshcoreBackend.request(
     ),
   )
 
-class MeshcoreBackendTest {
-  @Test
-  fun settingsSurviveAppRecreationAndSchemaCheckIsIdempotent() = runTest {
-    withApp { app, platform ->
+val MeshcoreBackendTest by testSuite {
+  test("settings survive app recreation and schema check is idempotent") {
+    testScope.withApp { app, platform ->
       assertEquals(200U, app.request("capabilities").code)
       assertEquals("{}", app.request("kv").body.utf8())
       assertEquals(204U, app.request("kv/meshcore.usage.sharing", "PUT", "true").code)
@@ -88,9 +86,8 @@ class MeshcoreBackendTest {
     }
   }
 
-  @Test
-  fun closesEachInvocationDatabaseHandleIncludingRejectedRequests() = runTest {
-    withApp { app, platform ->
+  test("closes each invocation database handle including rejected requests") {
+    testScope.withApp { app, platform ->
       val sql = platform.sqlDatabaseFactory as BorrowedSql
       assertEquals(0, sql.opened)
       app.afterInstall(0, 1)
@@ -103,10 +100,9 @@ class MeshcoreBackendTest {
     }
   }
 
-  @Test
-  fun differentAppInstallsKeepSettingsIsolated() = runTest {
-    withApp { first, _ ->
-      FakeSqlDatabaseFactory("wasmo_meshcore_second_test", this@runTest).use { sql ->
+  test("different app installs keep settings isolated") {
+    testScope.withApp { first, _ ->
+      FakeSqlDatabaseFactory("wasmo_meshcore_second_test", testScope).use { sql ->
         val second = MeshcoreBackend(FakePlatform(BorrowedSql(sql)))
         assertEquals(204U, first.request("kv/setting", "PUT", "\"first-app\"").code)
         assertEquals("{}", second.request("kv").body.utf8())
@@ -117,9 +113,8 @@ class MeshcoreBackendTest {
     }
   }
 
-  @Test
-  fun rejectsCsrfInvalidKeysAndMalformedJsonWithoutChangingData() = runTest {
-    withApp { app, _ ->
+  test("rejects csrf invalid keys and malformed json without changing data") {
+    testScope.withApp { app, _ ->
       for (method in listOf("PUT", "DELETE", "POST", "OPTIONS")) {
         assertEquals(403U, app.request("kv/key", method, "true", csrf = false).code)
       }
@@ -136,9 +131,8 @@ class MeshcoreBackendTest {
     }
   }
 
-  @Test
-  fun sizeLimitsAreInBytesAndReplacingOrDeletingReleasesQuota() = runTest {
-    withApp { app, _ ->
+  test("size limits are in bytes and replacing or deleting releases quota") {
+    testScope.withApp { app, _ ->
       assertEquals(413U, app.request("kv/huge", "PUT", "\"" + "é".repeat(131072) + "\"").code)
       val value = "\"" + "x".repeat(250000) + "\""
       repeat(4) { assertEquals(204U, app.request("kv/key$it", "PUT", value).code) }
@@ -150,9 +144,8 @@ class MeshcoreBackendTest {
     }
   }
 
-  @Test
-  fun initialImportIsAtomicAndCannotOverwriteAnExistingInstall() = runTest {
-    withApp { app, _ ->
+  test("initial import is atomic and cannot overwrite an existing install") {
+    testScope.withApp { app, _ ->
       assertEquals(400U, app.request("kv/import", "POST", "{\"valid\":true,\"INVALID\":true}").code)
       assertEquals("{}", app.request("kv").body.utf8())
       assertEquals(
@@ -166,9 +159,8 @@ class MeshcoreBackendTest {
     }
   }
 
-  @Test
-  fun rejectsNewerSchemaEvenOnAnExistingInstance() = runTest {
-    withApp { app, platform ->
+  test("rejects newer schema even on an existing instance") {
+    testScope.withApp { app, platform ->
       assertEquals(200U, app.request("kv").code)
       platform.sqlDatabaseFactory.get().newConnection().use {
         it.execute("UPDATE wasmo_services_schema SET version = 4")
@@ -178,9 +170,8 @@ class MeshcoreBackendTest {
     }
   }
 
-  @Test
-  fun noSecretsOrPublishingAreAdvertisedAndApiResponsesAreNotCacheable() = runTest {
-    withApp { app, _ ->
+  test("no secrets or publishing are advertised and api responses are not cacheable") {
+    testScope.withApp { app, _ ->
       val response = app.request("capabilities")
       val caps = Json.parseToJsonElement(response.body.utf8()).jsonObject
       assertEquals("false", caps["publish"]!!.jsonPrimitive.content)
@@ -191,9 +182,8 @@ class MeshcoreBackendTest {
     }
   }
 
-  @Test
-  fun keepsTheSettingsOfAnInstallMadeByTheSharedServiceInTheWasmoFork() = runTest {
-    withApp { app, platform ->
+  test("keeps the settings of an install made by the shared service in the wasmo fork") {
+    testScope.withApp { app, platform ->
       platform.sqlDatabaseFactory.get().newConnection().use {
         // Version 3 of that service's schema, with its table for another app.
         for (statement in
@@ -214,9 +204,8 @@ class MeshcoreBackendTest {
     }
   }
 
-  @Test
-  fun findsTheRouteWithOrWithoutAHostQueryOrFragment() = runTest {
-    withApp { app, _ ->
+  test("finds the route with or without a host query or fragment") {
+    testScope.withApp { app, _ ->
       for (url in
         listOf(
           "/api/wasmo/v1/kv",

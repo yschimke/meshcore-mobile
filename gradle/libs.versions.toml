@@ -57,6 +57,9 @@ clikt = "5.2.1"
 mordant = "3.1.1"
 graalvmNative = "1.1.21"
 robolectric = "4.18.1"
+junit6 = "6.1.3"
+# Beta1 is the first with the Robolectric integration.
+testballoon = "1.2.2-Beta1"
 androidx-appfunctions = "1.0.0"
 androidx-work = "2.12.0"
 room = "2.8.5"
@@ -167,6 +170,13 @@ clikt = { module = "com.github.ajalt.clikt:clikt", version.ref = "clikt" }
 mordant = { module = "com.github.ajalt.mordant:mordant", version.ref = "mordant" }
 mordant-coroutines = { module = "com.github.ajalt.mordant:mordant-coroutines", version.ref = "mordant" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+junit4 = { module = "junit:junit", version = "4.13.2" }
+# The BOM sets the versions of the two without one.
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit6" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+junit-vintage-engine = { module = "org.junit.vintage:junit-vintage-engine" }
+testballoon-framework-core = { module = "de.infix.testBalloon:testBalloon-framework-core", version.ref = "testballoon" }
+testballoon-robolectric = { module = "de.infix.testBalloon:testBalloon-integration-robolectric", version.ref = "testballoon" }
 androidx-appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "androidx-appfunctions" }
 androidx-appfunctions-compiler = { module = "androidx.appfunctions:appfunctions-compiler", version.ref = "androidx-appfunctions" }
 androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "androidx-work" }
@@ -218,4 +228,5 @@ aboutlibraries = { id = "com.mikepenz.aboutlibraries.plugin", version.ref = "abo
 ktfmt = { id = "com.ncorti.ktfmt.gradle", version.ref = "ktfmt" }
 playPublisher = { id = "com.github.triplet.play", version.ref = "playPublisher" }
 tapmoc = { id = "com.gradleup.tapmoc", version.ref = "tapmoc" }
+testballoon = { id = "de.infix.testBalloon", version.ref = "testballoon" }
 composePreview = { id = "ee.schimke.composeai.preview", version.ref = "composePreviewPlugin" }

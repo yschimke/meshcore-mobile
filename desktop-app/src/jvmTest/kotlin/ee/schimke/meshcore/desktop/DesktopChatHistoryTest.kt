@@ -2,6 +2,7 @@ package ee.schimke.meshcore.desktop
 
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.meshcore.components.ui.ChatDestination
 import ee.schimke.meshcore.components.ui.ChatMessage
 import ee.schimke.meshcore.components.ui.MessageStatus
@@ -14,44 +15,14 @@ import ee.schimke.meshcore.core.protocol.TextType
 import ee.schimke.meshcore.data.MeshcoreDatabase
 import ee.schimke.meshcore.data.repository.SavedTransport
 import java.nio.file.Files
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
 import kotlinx.io.bytestring.ByteString
 
-class DesktopChatHistoryTest {
-  private val at = Instant.fromEpochSeconds(1_700_000_000)
-  private val channel = ChatDestination.Channel(0, "General")
-
-  private fun key(fill: Int) = PublicKey.fromBytes(ByteString(*ByteArray(32) { fill.toByte() }))
-
-  private fun self(fill: Int = 1) =
-    SelfInfo(
-      1,
-      14,
-      22,
-      key(fill),
-      0.0,
-      0.0,
-      0,
-      0,
-      0,
-      0,
-      RadioSettings(869525000, 125000, 10, 5),
-      "My radio",
-    )
-
-  private fun history(db: MeshcoreDatabase, radio: Int = 1, host: String = "radio.local") =
-    DesktopChatHistory(db, self(radio), SavedTransport.Tcp(host, 5000))
-
-  private fun received(index: Int = 0, sender: String = "Alice") =
-    ReceivedChannelMessage(4, index, 0, at, TextType.Plain, "$sender: hello")
-
-  @Test
-  fun historySurvivesDatabaseReopenAndAddressChange() = runTest {
+val DesktopChatHistoryTest by testSuite {
+  test("history survives database reopen and address change") {
     val directory = Files.createTempDirectory("meshcore-history").toFile()
     fun open() =
       Room.databaseBuilder<MeshcoreDatabase>(directory.resolve("history.db").path)
@@ -83,8 +54,7 @@ class DesktopChatHistoryTest {
     }
   }
 
-  @Test
-  fun deduplicationPreservesOtherChannelsAndSendersAndContacts() = runTest {
+  test("deduplication preserves other channels and senders and contacts") {
     val db =
       Room.inMemoryDatabaseBuilder<MeshcoreDatabase>()
         .setDriver(BundledSQLiteDriver())
@@ -108,8 +78,7 @@ class DesktopChatHistoryTest {
     }
   }
 
-  @Test
-  fun interruptedSendIsFailedOnNextSession() = runTest {
+  test("interrupted send is failed on next session") {
     val db =
       Room.inMemoryDatabaseBuilder<MeshcoreDatabase>()
         .setDriver(BundledSQLiteDriver())
@@ -123,3 +92,31 @@ class DesktopChatHistoryTest {
     }
   }
 }
+
+private val at = Instant.fromEpochSeconds(1_700_000_000)
+
+private val channel = ChatDestination.Channel(0, "General")
+
+private fun key(fill: Int) = PublicKey.fromBytes(ByteString(*ByteArray(32) { fill.toByte() }))
+
+private fun self(fill: Int = 1) =
+  SelfInfo(
+    1,
+    14,
+    22,
+    key(fill),
+    0.0,
+    0.0,
+    0,
+    0,
+    0,
+    0,
+    RadioSettings(869525000, 125000, 10, 5),
+    "My radio",
+  )
+
+private fun history(db: MeshcoreDatabase, radio: Int = 1, host: String = "radio.local") =
+  DesktopChatHistory(db, self(radio), SavedTransport.Tcp(host, 5000))
+
+private fun received(index: Int = 0, sender: String = "Alice") =
+  ReceivedChannelMessage(4, index, 0, at, TextType.Plain, "$sender: hello")

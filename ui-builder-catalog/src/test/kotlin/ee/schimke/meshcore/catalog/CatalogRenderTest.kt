@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.*
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.composeai.discovery.AdapterValueCodecs
 import ee.schimke.composeai.uibuilder.export.UiBuilderNode
 import ee.schimke.composeai.uibuilder.renderer.sdk.*
@@ -46,9 +47,10 @@ import kotlin.time.Instant
 import kotlinx.serialization.json.*
 
 @OptIn(ExperimentalTestApi::class)
-class CatalogRenderTest {
-  @Test
-  fun `native ChatInput and typed catalog draw the same pixels then dispatch real edits and send`() =
+val CatalogRenderTest by testSuite {
+  test(
+    "native ChatInput and typed catalog draw the same pixels then dispatch real edits and send",
+  ) {
     runDesktopComposeUiTest(width = 500, height = 180) {
       val catalog = MeshcoreCatalog(discoverCatalogComponents())
       val adapter = requireNotNull(catalog.registry()[catalog.input.id])
@@ -103,9 +105,9 @@ class CatalogRenderTest {
       onNodeWithContentDescription("Send").performClick()
       runOnIdle { assertEquals("send", events.last()) }
     }
+  }
 
-  @Test
-  fun `native MeshcoreTheme and typed catalog draw the same pixels around the content slot`() =
+  test("native MeshcoreTheme and typed catalog draw the same pixels around the content slot") {
     runDesktopComposeUiTest(width = 500, height = 180) {
       val catalog = MeshcoreCatalog(discoverCatalogComponents())
       val adapter = requireNotNull(catalog.registry()[catalog.theme.id])
@@ -149,9 +151,9 @@ class CatalogRenderTest {
       assertSamePixels("meshcore-theme") { adapted = true }
       runOnIdle { assertEquals(listOf("content"), slots.distinct()) }
     }
+  }
 
-  @Test
-  fun `native DeviceSummaryCard placeholder and typed catalog draw the same pixels`() =
+  test("native DeviceSummaryCard placeholder and typed catalog draw the same pixels") {
     runDesktopComposeUiTest(width = 500, height = 180) {
       val catalog = MeshcoreCatalog(discoverCatalogComponents())
       val adapter = requireNotNull(catalog.registry()[catalog.deviceSummary.id])
@@ -169,9 +171,9 @@ class CatalogRenderTest {
       }
       assertSamePixels("device-summary") { adapted = true }
     }
+  }
 
-  @Test
-  fun `native RadioLine and typed catalog draw the same pixels from an object property`() =
+  test("native RadioLine and typed catalog draw the same pixels from an object property") {
     runDesktopComposeUiTest(width = 500, height = 120) {
       val catalog = MeshcoreCatalog(discoverCatalogComponents())
       val adapter = requireNotNull(catalog.registry()[catalog.radio.id])
@@ -197,9 +199,9 @@ class CatalogRenderTest {
       assertSamePixels("radio-line") { adapted = true }
       onNodeWithText("915.000 MHz · BW 125 kHz · SF 10 · CR 7").assertExists()
     }
+  }
 
-  @Test
-  fun `native ChannelList and typed catalog draw the same pixels from a list of objects`() =
+  test("native ChannelList and typed catalog draw the same pixels from a list of objects") {
     runDesktopComposeUiTest(width = 500, height = 260) {
       val catalog = MeshcoreCatalog(discoverCatalogComponents())
       val adapter = requireNotNull(catalog.registry()[catalog.channels.id])
@@ -234,9 +236,9 @@ class CatalogRenderTest {
       onNodeWithText("General").assertExists()
       onNodeWithText("Emergency").assertExists()
     }
+  }
 
-  @Test
-  fun `a channel list that repeats an index draws its first channel instead of failing`() =
+  test("a channel list that repeats an index draws its first channel instead of failing") {
     runDesktopComposeUiTest(width = 500, height = 260) {
       val catalog = MeshcoreCatalog(discoverCatalogComponents())
       val adapter = requireNotNull(catalog.registry()[catalog.channels.id])
@@ -261,9 +263,9 @@ class CatalogRenderTest {
       onNodeWithText("General").assertExists()
       onNodeWithText("Repeat").assertDoesNotExist()
     }
+  }
 
-  @Test
-  fun `native DeviceSummaryCard and typed catalog draw the same pixels from nullable objects`() {
+  test("native DeviceSummaryCard and typed catalog draw the same pixels from nullable objects") {
     val self = MeshcoreSamples.self.copy(name = "ridge-node", publicKey = MeshcoreSamples.key(0x5C))
     val radio = RadioSettings(915_000_000, 250_000, 9, 6)
     val battery = BatteryInfo(3650, 2048, 8192)
@@ -283,8 +285,7 @@ class CatalogRenderTest {
     }
   }
 
-  @Test
-  fun `native BatterySection and typed catalog draw the same pixels from Long fields`() {
+  test("native BatterySection and typed catalog draw the same pixels from Long fields") {
     val battery = BatteryInfo(3300, 3_000_000_000L, 4_000_000_000L)
     parity(
       "battery",
@@ -295,8 +296,7 @@ class CatalogRenderTest {
     )
   }
 
-  @Test
-  fun `native ContactRow and typed catalog draw the same pixels and dispatch its click`() {
+  test("native ContactRow and typed catalog draw the same pixels and dispatch its click") {
     val contact =
       MeshcoreSamples.contact("hilltop", 4, 0x7E, ContactType.REPEATER)
         .copy(path = byteStringOfHex("a1b2c3d4"))
@@ -312,8 +312,7 @@ class CatalogRenderTest {
     }
   }
 
-  @Test
-  fun `native ContactList and typed catalog draw the same pixels and dispatch a payload click`() {
+  test("native ContactList and typed catalog draw the same pixels and dispatch a payload click") {
     val contacts = MeshcoreSamples.contacts.take(3)
     parity(
       "contact-list",
@@ -327,8 +326,7 @@ class CatalogRenderTest {
     }
   }
 
-  @Test
-  fun `native ChannelRow and typed catalog draw the same pixels and dispatch its click`() {
+  test("native ChannelRow and typed catalog draw the same pixels and dispatch its click") {
     val channel = ChannelInfo(index = 4, name = "Search & rescue")
     parity(
       "channel-row",
@@ -342,8 +340,7 @@ class CatalogRenderTest {
     }
   }
 
-  @Test
-  fun `native ChatBubble and typed catalog draw the same pixels and dispatch retry`() {
+  test("native ChatBubble and typed catalog draw the same pixels and dispatch retry") {
     val failed =
       ChatMessage(
         id = "f1",
@@ -366,8 +363,9 @@ class CatalogRenderTest {
     }
   }
 
-  @Test
-  fun `native ChatMessageList and typed catalog draw the same pixels and dispatch a payload retry`() {
+  test(
+    "native ChatMessageList and typed catalog draw the same pixels and dispatch a payload retry",
+  ) {
     val messages =
       MeshcoreSamples.contactMessages.take(2) +
         MeshcoreSamples.channelMessage +
@@ -385,8 +383,7 @@ class CatalogRenderTest {
     }
   }
 
-  @Test
-  fun `native ChatBody and typed catalog draw the same screen and dispatch back`() {
+  test("native ChatBody and typed catalog draw the same screen and dispatch back") {
     val messages = listOf(MeshcoreSamples.channelMessage)
     parity(
       "chat-body",
@@ -420,8 +417,9 @@ class CatalogRenderTest {
     }
   }
 
-  @Test
-  fun `native TcpConnectPanel and typed catalog draw the same pixels and dispatch a two-argument connect`() =
+  test(
+    "native TcpConnectPanel and typed catalog draw the same pixels and dispatch a two-argument connect",
+  ) {
     parity(
       "tcp-connect",
       catalog.tcp.id,
@@ -442,32 +440,33 @@ class CatalogRenderTest {
       onNodeWithText("Connect").performClick()
       runOnIdle { assertEquals(listOf("connect"), events) }
     }
+  }
 
-  @Test
-  fun `native DeviceSettingsBody and typed catalog draw each union case`() {
+  testSuite("native DeviceSettingsBody and typed catalog draw each union case") {
     val states =
       listOf(
         "error" to DeviceSettingsUiState.Error("No response from /help"),
         "ready" to DeviceSettingsUiState.Ready(hasBuzzer = true, buzzerMode = "off"),
       )
     for ((case, state) in states) {
-      parity(
-        "device-settings-$case",
-        catalog.settings.id,
-        props("state" to DeviceSettingsUiStateCodec.wrap(state)),
-        height = 300,
-        native = { DeviceSettingsBody(state = state, onToggleBuzzer = {}, onBack = {}) },
-      ) { events ->
-        if (state is DeviceSettingsUiState.Ready) {
-          onNode(isToggleable()).performClick()
-          runOnIdle { assertEquals(listOf("toggleBuzzer"), events) }
-        } else onNodeWithText("No response from /help").assertExists()
+      test(case) {
+        parity(
+          "device-settings-$case",
+          catalog.settings.id,
+          props("state" to DeviceSettingsUiStateCodec.wrap(state)),
+          height = 300,
+          native = { DeviceSettingsBody(state = state, onToggleBuzzer = {}, onBack = {}) },
+        ) { events ->
+          if (state is DeviceSettingsUiState.Ready) {
+            onNode(isToggleable()).performClick()
+            runOnIdle { assertEquals(listOf("toggleBuzzer"), events) }
+          } else onNodeWithText("No response from /help").assertExists()
+        }
       }
     }
   }
 
-  @Test
-  fun `native LoginDialog and typed catalog draw the same dialog for a prompting case`() {
+  test("native LoginDialog and typed catalog draw the same dialog for a prompting case") {
     val state = LoginDialogState.Prompting(errorMessage = "Wrong password")
     parity(
       "login-dialog",
@@ -494,8 +493,9 @@ class CatalogRenderTest {
     }
   }
 
-  @Test
-  fun `native DeviceStatusView and typed catalog draw the same connecting card at the pinned clock`() {
+  test(
+    "native DeviceStatusView and typed catalog draw the same connecting card at the pinned clock",
+  ) {
     val status = DeviceConnectStatus.Connecting(startedAtMs = 1_000L, timeoutMs = 30_000L)
     parity(
       "device-status",
@@ -521,8 +521,7 @@ class CatalogRenderTest {
     }
   }
 
-  @Test
-  fun `native DeviceBody and typed catalog draw the same screen and dispatch payload clicks`() {
+  test("native DeviceBody and typed catalog draw the same screen and dispatch payload clicks") {
     val lastMessage =
       LastMessageInfo.Channel(
         channelIndex = 0,
@@ -567,96 +566,96 @@ class CatalogRenderTest {
       runOnIdle { assertEquals(listOf("contactClick"), events) }
     }
   }
+}
 
-  /** The default catalog, discovered once per test class. */
-  private val catalog = MeshcoreCatalog(discoverCatalogComponents())
+/** The default catalog, discovered once per test class. */
+private val catalog = MeshcoreCatalog(discoverCatalogComponents())
 
-  private fun props(vararg values: Pair<String, JsonObject>) = JsonObject(values.toMap())
+private fun props(vararg values: Pair<String, JsonObject>) = JsonObject(values.toMap())
 
-  /**
-   * Draw [native] and then the typed adapter [id] with the stored [properties] in the same light
-   * theme, require identical pixels, and hand [check] the events the adapter dispatched. Inspection
-   * mode is on, as in a preview render, so frame-driven animations hold still.
-   */
-  private fun parity(
-    name: String,
-    id: String,
-    properties: JsonObject,
-    width: Int = 500,
-    height: Int = 180,
-    native: @Composable () -> Unit,
-    check: ComposeUiTest.(List<String>) -> Unit = {},
-  ) =
-    runDesktopComposeUiTest(width = width, height = height) {
-      val adapter = requireNotNull(catalog.registry()[id])
-      var adapted by mutableStateOf(false)
-      val events = mutableListOf<String>()
-      setContent {
-        CompositionLocalProvider(LocalInspectionMode provides true) {
-          MeshcoreTheme(darkTheme = false) {
-            Surface {
-              if (!adapted) native()
-              else
-                adapter(
-                  canvasScope(
-                    UiBuilderNode(id = name, componentId = id, properties = properties),
-                    dispatch = events::add,
-                  ),
-                )
-            }
+/**
+ * Draw [native] and then the typed adapter [id] with the stored [properties] in the same light
+ * theme, require identical pixels, and hand [check] the events the adapter dispatched. Inspection
+ * mode is on, as in a preview render, so frame-driven animations hold still.
+ */
+private fun parity(
+  name: String,
+  id: String,
+  properties: JsonObject,
+  width: Int = 500,
+  height: Int = 180,
+  native: @Composable () -> Unit,
+  check: ComposeUiTest.(List<String>) -> Unit = {},
+) =
+  runDesktopComposeUiTest(width = width, height = height) {
+    val adapter = requireNotNull(catalog.registry()[id])
+    var adapted by mutableStateOf(false)
+    val events = mutableListOf<String>()
+    setContent {
+      CompositionLocalProvider(LocalInspectionMode provides true) {
+        MeshcoreTheme(darkTheme = false) {
+          Surface {
+            if (!adapted) native()
+            else
+              adapter(
+                canvasScope(
+                  UiBuilderNode(id = name, componentId = id, properties = properties),
+                  dispatch = events::add,
+                ),
+              )
           }
         }
       }
-      assertSamePixels(name) { adapted = true }
-      check(events)
     }
-
-  /** The resolved node the SDK hands an adapter; no document interpreter or device is involved. */
-  private fun canvasScope(
-    node: UiBuilderNode,
-    renderSlot: @Composable (String, Modifier) -> Unit = { _, _ -> },
-    dispatch: (String) -> Unit = {},
-    updateState: (String, String?) -> Unit = { _, _ -> },
-  ) =
-    CanvasNodeScope(
-      node,
-      Modifier,
-      CanvasMode.Device,
-      renderSlot,
-      { _, _ -> },
-      { 0 },
-      { _, _, _ -> },
-      dispatch,
-      updateState,
-      {},
-    )
-
-  /**
-   * Save the native render, switch to the typed adapter, and require identical pixels. A dialog
-   * draws in a layer of its own, a second root: the visible root (the largest) is compared.
-   */
-  private fun ComposeUiTest.assertSamePixels(name: String, adapt: () -> Unit) {
-    val directory =
-      File(requireNotNull(System.getProperty("typedCatalogRenders"))).also { it.mkdirs() }
-    val directImage = visibleRoot().captureToImage()
-    ImageIO.write(directImage.toAwtImage(), "png", directory.resolve("native-$name.png"))
-    val direct = directImage.toPixelMap()
-    runOnIdle(adapt)
-    val typedImage = visibleRoot().captureToImage()
-    ImageIO.write(typedImage.toAwtImage(), "png", directory.resolve("typed-$name.png"))
-    val typed = typedImage.toPixelMap()
-    assertEquals(direct.width, typed.width)
-    assertEquals(direct.height, typed.height)
-    for (y in 0 until direct.height) for (x in 0 until direct.width) assertEquals(
-      direct[x, y],
-      typed[x, y],
-      "$name pixel $x,$y",
-    )
+    assertSamePixels(name) { adapted = true }
+    check(events)
   }
 
-  private fun ComposeUiTest.visibleRoot(): SemanticsNodeInteraction {
-    val roots = onAllNodes(isRoot())
-    val areas = roots.fetchSemanticsNodes().map { it.boundsInRoot.width * it.boundsInRoot.height }
-    return roots[areas.indices.maxBy { areas[it] }]
-  }
+/** The resolved node the SDK hands an adapter; no document interpreter or device is involved. */
+private fun canvasScope(
+  node: UiBuilderNode,
+  renderSlot: @Composable (String, Modifier) -> Unit = { _, _ -> },
+  dispatch: (String) -> Unit = {},
+  updateState: (String, String?) -> Unit = { _, _ -> },
+) =
+  CanvasNodeScope(
+    node,
+    Modifier,
+    CanvasMode.Device,
+    renderSlot,
+    { _, _ -> },
+    { 0 },
+    { _, _, _ -> },
+    dispatch,
+    updateState,
+    {},
+  )
+
+/**
+ * Save the native render, switch to the typed adapter, and require identical pixels. A dialog draws
+ * in a layer of its own, a second root: the visible root (the largest) is compared.
+ */
+private fun ComposeUiTest.assertSamePixels(name: String, adapt: () -> Unit) {
+  val directory =
+    File(requireNotNull(System.getProperty("typedCatalogRenders"))).also { it.mkdirs() }
+  val directImage = visibleRoot().captureToImage()
+  ImageIO.write(directImage.toAwtImage(), "png", directory.resolve("native-$name.png"))
+  val direct = directImage.toPixelMap()
+  runOnIdle(adapt)
+  val typedImage = visibleRoot().captureToImage()
+  ImageIO.write(typedImage.toAwtImage(), "png", directory.resolve("typed-$name.png"))
+  val typed = typedImage.toPixelMap()
+  assertEquals(direct.width, typed.width)
+  assertEquals(direct.height, typed.height)
+  for (y in 0 until direct.height) for (x in 0 until direct.width) assertEquals(
+    direct[x, y],
+    typed[x, y],
+    "$name pixel $x,$y",
+  )
+}
+
+private fun ComposeUiTest.visibleRoot(): SemanticsNodeInteraction {
+  val roots = onAllNodes(isRoot())
+  val areas = roots.fetchSemanticsNodes().map { it.boundsInRoot.width * it.boundsInRoot.height }
+  return roots[areas.indices.maxBy { areas[it] }]
 }

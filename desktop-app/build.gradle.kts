@@ -4,6 +4,7 @@ plugins {
   alias(libs.plugins.kotlinMultiplatform)
   alias(libs.plugins.composeMultiplatform)
   alias(libs.plugins.composeCompiler)
+  alias(libs.plugins.testballoon)
 }
 
 kotlin {
@@ -20,6 +21,7 @@ kotlin {
     }
     jvmTest.dependencies {
       implementation(libs.kotlin.test)
+      implementation(libs.testballoon.framework.core)
       implementation(libs.kotlinx.coroutines.test)
       implementation(libs.room.runtime)
       implementation(libs.sqlite.bundled)

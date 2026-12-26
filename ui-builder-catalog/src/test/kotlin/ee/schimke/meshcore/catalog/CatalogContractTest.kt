@@ -1,5 +1,6 @@
 package ee.schimke.meshcore.catalog
 
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.composeai.discovery.*
 import ee.schimke.composeai.uibuilder.export.UiBuilderDocument
 import ee.schimke.meshcore.app.ui.DeviceConnectStatus
@@ -24,9 +25,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-class CatalogContractTest {
-  @Test
-  fun `fresh app metadata generates a portable explicitly selected catalog`() {
+val CatalogContractTest by testSuite {
+  test("fresh app metadata generates a portable explicitly selected catalog") {
     val records = discoverCatalogComponents()
     val adapters = MeshcoreCatalog(records)
     adapters.definitions.forEach { definition ->
@@ -137,8 +137,7 @@ class CatalogContractTest {
     destination.parent.toFile().deleteRecursively()
   }
 
-  @Test
-  fun `list and object values round trip through the stored wrappers the builder writes`() {
+  test("list and object values round trip through the stored wrappers the builder writes") {
     val catalog = MeshcoreCatalog(discoverCatalogComponents())
     val radio = RadioSettings(869_525_000, 250_000, 11, 5)
     val stored = RadioSettingsCodec.wrap(radio)
@@ -179,8 +178,7 @@ class CatalogContractTest {
     assertEquals(catalog.channels.channels.default, catalog.channels.channels.unwrap(null))
   }
 
-  @Test
-  fun `tracked list and object values decode through the published adapters`() {
+  test("tracked list and object values decode through the published adapters") {
     val catalog = MeshcoreCatalog(discoverCatalogComponents())
     val document =
       Json.decodeFromString(
@@ -200,24 +198,26 @@ class CatalogContractTest {
     )
   }
 
-  @Test
-  fun `every adapter publishes its declared properties and an insertion default that decodes`() {
+  testSuite(
+    "every adapter publishes its declared properties and an insertion default that decodes",
+  ) {
     val records = discoverCatalogComponents()
     val catalog = MeshcoreCatalog(records)
     val published = catalog.generate(records).catalog.statusSemantics.components
     for (definition in catalog.definitions) {
-      val component = published.getValue(definition.id)
-      assertEquals(
-        definition.properties.map { JsonPrimitive(it.name) },
-        component.propertyCapabilities.orEmpty().map { it.jsonObject["name"] },
-        definition.id,
-      )
-      definition.properties.forEach { assertDefaultRoundTrips(it) }
+      test(definition.id) {
+        val component = published.getValue(definition.id)
+        assertEquals(
+          definition.properties.map { JsonPrimitive(it.name) },
+          component.propertyCapabilities.orEmpty().map { it.jsonObject["name"] },
+          definition.id,
+        )
+        definition.properties.forEach { assertDefaultRoundTrips(it) }
+      }
     }
   }
 
-  @Test
-  fun `parsed, nullable, enum and union values publish their shapes and refuse malformed text`() {
+  test("parsed, nullable, enum and union values publish their shapes and refuse malformed text") {
     val records = discoverCatalogComponents()
     val components = MeshcoreCatalog(records).generate(records).catalog.statusSemantics.components
     fun capability(id: String, name: String) =
@@ -270,8 +270,7 @@ class CatalogContractTest {
     }
   }
 
-  @Test
-  fun `the tracked component sheet decodes its stored model values`() {
+  test("the tracked component sheet decodes its stored model values") {
     val catalog = MeshcoreCatalog(discoverCatalogComponents())
     val document =
       Json.decodeFromString(
@@ -306,20 +305,7 @@ class CatalogContractTest {
     )
   }
 
-  private fun <T> assertDefaultRoundTrips(property: AdapterProperty<*, T>) =
-    assertEquals(
-      property.default,
-      property.unwrap(property.codec.wrap(property.default)),
-      property.name,
-    )
-
-  private fun intWrapper(value: Int) = buildJsonObject {
-    put("type", "int")
-    put("value", value)
-  }
-
-  @Test
-  fun `app adapter refuses stale discovery records`() {
+  test("app adapter refuses stale discovery records") {
     val records = discoverCatalogComponents()
     val catalog = MeshcoreCatalog(records)
     val stale =
@@ -335,8 +321,7 @@ class CatalogContractTest {
     assertFailsWith<IllegalArgumentException> { catalog.generate(stale) }
   }
 
-  @Test
-  fun `tracked designs place only published adapters and the host's structural builtins`() {
+  test("tracked designs place only published adapters and the host's structural builtins") {
     val published = MeshcoreCatalog(discoverCatalogComponents()).definitions.map { it.id }.toSet()
     val placeable = published + setOf("layout/column", "m3/text")
     val designs = File("fixtures").listFiles { file -> file.extension == "uid" }.orEmpty()
@@ -357,4 +342,16 @@ class CatalogContractTest {
     }
     assertEquals(published, placed intersect published)
   }
+}
+
+private fun <T> assertDefaultRoundTrips(property: AdapterProperty<*, T>) =
+  assertEquals(
+    property.default,
+    property.unwrap(property.codec.wrap(property.default)),
+    property.name,
+  )
+
+private fun intWrapper(value: Int) = buildJsonObject {
+  put("type", "int")
+  put("value", value)
 }

@@ -8,6 +8,7 @@ plugins {
   alias(libs.plugins.composePreview)
   alias(libs.plugins.tapmoc)
   alias(libs.plugins.androidxBaselineProfile)
+  alias(libs.plugins.testballoon)
 }
 
 kotlin { jvmToolchain(21) }
@@ -64,7 +65,6 @@ android {
   }
   testOptions.unitTests {
     isIncludeAndroidResources = true
-    all { it.maxParallelForks = 2 }
   }
 }
 
@@ -122,6 +122,9 @@ dependencies {
   debugImplementation(libs.compose.uiTooling)
 
   testImplementation(libs.robolectric)
+  testImplementation(libs.junit4)
+  testImplementation(libs.testballoon.framework.core)
+  testImplementation(libs.testballoon.robolectric)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.testExt.junit)
 }

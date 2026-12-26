@@ -1,28 +1,24 @@
 package ee.schimke.meshcore.core.protocol
 
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.meshcore.core.model.MeshEvent
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.io.bytestring.ByteString
 
-class ParsersTest {
-
-  @Test
-  fun parse_ok() {
+val ParsersTest by testSuite {
+  test("parse ok") {
     val ev = Parsers.parse(ByteString(ResponseCode.Ok.raw))
     assertTrue(ev is MeshEvent.Ok)
   }
 
-  @Test
-  fun parse_err_withCode() {
+  test("parse err with code") {
     val ev = Parsers.parse(ByteString(ResponseCode.Err.raw, 2))
     assertTrue(ev is MeshEvent.Err)
     assertEquals(2, ev.code)
   }
 
-  @Test
-  fun parse_batteryAndStorage() {
+  test("parse battery and storage") {
     val bytes = ByteArray(1 + 2 + 4 + 4)
     bytes[0] = ResponseCode.BatteryAndStorage.raw
     bytes[1] = (3800 and 0xFF).toByte()
@@ -41,8 +37,7 @@ class ParsersTest {
     assertEquals(4096, ev.info.storageTotalKb)
   }
 
-  @Test
-  fun parse_radioSettings() {
+  test("parse radio settings") {
     val bytes = ByteArray(1 + 4 + 4 + 1 + 1)
     bytes[0] = ResponseCode.RadioSettings.raw
     val freq = 915_000_000
@@ -64,8 +59,7 @@ class ParsersTest {
     assertEquals(5, ev.settings.codingRate)
   }
 
-  @Test
-  fun parse_unknownBecomesRaw() {
+  test("parse unknown becomes raw") {
     val ev = Parsers.parse(ByteString(0x7F, 1, 2, 3))
     assertTrue(ev is MeshEvent.Raw)
     assertEquals(0x7F.toByte(), ev.code)

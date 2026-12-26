@@ -1,4 +1,7 @@
-plugins { alias(libs.plugins.kotlinMultiplatform) }
+plugins {
+  alias(libs.plugins.kotlinMultiplatform)
+  alias(libs.plugins.testballoon)
+}
 
 kotlin {
   jvmToolchain(21)
@@ -11,6 +14,7 @@ kotlin {
     }
     commonTest.dependencies {
       implementation(libs.kotlin.test)
+      implementation(libs.testballoon.framework.core)
       implementation(libs.kotlinx.coroutines.test)
     }
   }
