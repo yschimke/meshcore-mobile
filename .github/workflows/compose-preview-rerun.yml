@@ -27,4 +27,4 @@ jobs:
       actions: write
       issues: write
       pull-requests: read
-    uses: yschimke/compose-ai-tools/.github/workflows/compose-preview-rerun-reusable.yml@v2.115.4
+    uses: yschimke/compose-ai-tools/.github/workflows/compose-preview-rerun-reusable.yml@v2.116.0
