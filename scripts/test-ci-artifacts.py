@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+import urllib.error
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("ci_artifacts", Path(__file__).with_name("prepare-ci-artifacts.py"))
@@ -39,6 +40,35 @@ class CiArtifactsTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "No SHA-256"):
                 artifacts.download("owner/repo", "v1", "tool.zip", Path("unused"))
             self.assertEqual(1, request.call_count)
+
+    def test_fetch_first_falls_back_and_verifies(self):
+        archive = b"official jar bytes"
+        digest = hashlib.sha256(archive).hexdigest()
+        error = urllib.error.HTTPError("https://one", 403, "rate limit exceeded", {}, None)
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "nested" / "tool.jar"
+            with patch.object(artifacts, "urlopen", side_effect=[error, io.BytesIO(archive)]):
+                artifacts.fetch_first(["https://one", "https://two"], target, digest)
+            self.assertEqual(archive, target.read_bytes())
+
+            with patch.object(artifacts, "urlopen", return_value=io.BytesIO(b"other bytes")):
+                with self.assertRaisesRegex(RuntimeError, "Digest mismatch"):
+                    artifacts.fetch_first(["https://one", "https://two"], target, digest)
+            self.assertFalse(target.exists())
+
+            with patch.object(artifacts, "urlopen", side_effect=error):
+                with self.assertRaises(urllib.error.HTTPError):
+                    artifacts.fetch_first(["https://one"], target, digest)
+            self.assertFalse(target.exists())
+
+    def test_maven_never_uses_the_rate_limited_api(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(
+            os.environ, {"GRADLE_USER_HOME": directory}
+        ), patch.object(artifacts, "fetch_first") as fetch:
+            artifacts.prepare_maven(Path(directory))
+        urls = [url for call in fetch.call_args_list for url in call.args[0]]
+        self.assertTrue(urls)
+        self.assertFalse([url for url in urls if "api.github.com" in url])
 
 
 if __name__ == "__main__":

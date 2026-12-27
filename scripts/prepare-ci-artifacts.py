@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage exact CI dependencies via the release API when release URLs return 504."""
+"""Stage exact CI dependencies, verified by SHA-256, from sources that hold up on shared runners."""
 
 import hashlib
 import json
@@ -70,29 +70,44 @@ def download(repo, tag, filename, destination):
         raise RuntimeError(f"Release digest mismatch for {filename}")
 
 
+def fetch_first(urls, destination, sha256=None):
+    """Save the first URL that answers, trying the next on any HTTP or connection error."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    last_error = None
+    for url in urls:
+        try:
+            with urlopen(url) as source, destination.open("wb") as target:
+                shutil.copyfileobj(source, target)
+            break
+        except OSError as error:
+            last_error = error
+            print(f"{url}: {error}; trying next source", file=sys.stderr)
+    else:
+        destination.unlink(missing_ok=True)
+        raise last_error
+    if sha256:
+        with destination.open("rb") as source:
+            actual = hashlib.file_digest(source, "sha256").hexdigest()
+        if actual != sha256:
+            destination.unlink()
+            raise RuntimeError(f"Digest mismatch for {url}: expected {sha256}, got {actual}")
+
+
 def prepare_maven(temporary):
     # ktfmt 0.65's compiler dependency; retain its published POM and transitive dependencies.
+    # The digest is pinned here, not read from the GitHub API: callers without a token share the
+    # runner IP's 60 requests an hour and fail with "HTTP 403: rate limit exceeded". Update both.
     version = "2.4.10"
+    jar_sha256 = "9309638a2ee03e6bde9ef4b7444055a94b84ab906563675d71ff9aecb64da913"
     name = f"kotlin-compiler-embeddable-{version}"
     repository = temporary / "ci-maven"
     directory = repository / f"org/jetbrains/kotlin/kotlin-compiler-embeddable/{version}"
-    download("JetBrains/kotlin", f"v{version}", name + ".jar", directory / (name + ".jar"))
-    pom_path = f"org/jetbrains/kotlin/kotlin-compiler-embeddable/{version}/{name}.pom"
-    pom_urls = (
-        f"https://maven-central.storage-download.googleapis.com/maven2/{pom_path}",
-        f"https://repo.maven.apache.org/maven2/{pom_path}",
-    )
-    last_error = None
-    for pom_url in pom_urls:
-        try:
-            with urlopen(pom_url) as source:
-                (directory / (name + ".pom")).write_bytes(source.read())
-            break
-        except (urllib.error.HTTPError, urllib.error.URLError) as error:
-            last_error = error
-            print(f"{pom_url}: {error}; trying next mirror", file=sys.stderr)
-    else:
-        raise last_error
+    maven_path = f"org/jetbrains/kotlin/kotlin-compiler-embeddable/{version}/{name}"
+    mirror = f"https://maven-central.storage-download.googleapis.com/maven2/{maven_path}"
+    central = f"https://repo.maven.apache.org/maven2/{maven_path}"
+    release = f"https://github.com/JetBrains/kotlin/releases/download/v{version}/{name}"
+    fetch_first([mirror + ".jar", release + ".jar", central + ".jar"], directory / (name + ".jar"), jar_sha256)
+    fetch_first([mirror + ".pom", central + ".pom"], directory / (name + ".pom"))
     init = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")) / "init.d/meshcore-ci-artifacts.init.gradle"
     init.parent.mkdir(parents=True, exist_ok=True)
     init.write_text(f"""// CI-only verified mirror of one unavailable Maven artifact.
