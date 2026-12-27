@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.17](https://github.com/yschimke/meshcore-mobile/compare/v0.1.16...v0.1.17) (2026-12-26)
+## [0.1.17](https://github.com/yschimke/meshcore-mobile/compare/v0.1.16...v0.1.17) (2026-12-27)
 
 
 ### Features
@@ -9,6 +9,11 @@
 * show last message and unread count on contacts and channels, and add search ([#1017](https://github.com/yschimke/meshcore-mobile/issues/1017)) ([800ab78](https://github.com/yschimke/meshcore-mobile/commit/800ab78e7f0c621db6f532c01521fd8f81826d91))
 * **web:** keep MeshCore's Wasmo server code in this repository ([#1003](https://github.com/yschimke/meshcore-mobile/issues/1003)) ([5165e10](https://github.com/yschimke/meshcore-mobile/commit/5165e1060bfc06930c8a30e02b9045fcbc5c9f2e))
 * **web:** keep messages, reconnect and support Back in the browser app ([#1015](https://github.com/yschimke/meshcore-mobile/issues/1015)) ([c67db13](https://github.com/yschimke/meshcore-mobile/commit/c67db13726a70cf004a00d266afa81711eec4f16))
+
+
+### Performance Improvements
+
+* refresh phone and Wear baseline profiles ([#1018](https://github.com/yschimke/meshcore-mobile/issues/1018)) ([a611985](https://github.com/yschimke/meshcore-mobile/commit/a611985be3fe64d67fb897ffe19a54e8aeea8adc))
 
 ## [0.1.16](https://github.com/yschimke/meshcore-mobile/compare/v0.1.15...v0.1.16) (2026-12-19)
 
