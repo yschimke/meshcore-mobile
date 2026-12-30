@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The mesh for themed icons. The launcher tints it with one colour, so everything is
+  solid: no glow, no translucent spokes, and the white core is a hole.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Spokes -->
+    <path
+        android:pathData="M54,46 L54,25 M60.9,50 L79.1,39.5 M60.9,58 L79.1,68.5 M54,62 L54,83 M47.1,58 L28.9,68.5 M47.1,50 L28.9,39.5"
+        android:strokeColor="#000000"
+        android:strokeWidth="3.2" />
+    <!-- Outer nodes -->
+    <path
+        android:pathData="M54,25m-4,0a4,4 0,1,1 8,0a4,4 0,1,1 -8,0 M79.1,39.5m-4,0a4,4 0,1,1 8,0a4,4 0,1,1 -8,0 M79.1,68.5m-4,0a4,4 0,1,1 8,0a4,4 0,1,1 -8,0 M54,83m-4,0a4,4 0,1,1 8,0a4,4 0,1,1 -8,0 M28.9,68.5m-4,0a4,4 0,1,1 8,0a4,4 0,1,1 -8,0 M28.9,39.5m-4,0a4,4 0,1,1 8,0a4,4 0,1,1 -8,0"
+        android:fillColor="#000000" />
+    <!-- Central node with its core cut out -->
+    <path
+        android:pathData="M54,43 L64.3,48.5 L64.3,59.5 L54,65 L43.7,59.5 L43.7,48.5 Z M54,54m-4.2,0a4.2,4.2 0,1,0 8.4,0a4.2,4.2 0,1,0 -8.4,0"
+        android:fillColor="#000000"
+        android:fillType="evenOdd" />
+</vector>
