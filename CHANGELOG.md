@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.19](https://github.com/yschimke/meshcore-mobile/compare/v0.1.18...v0.1.19) (2026-12-31)
+
+
+### Bug Fixes
+
+* add a themed launcher icon ([#1025](https://github.com/yschimke/meshcore-mobile/issues/1025)) ([400ace8](https://github.com/yschimke/meshcore-mobile/commit/400ace859f44363dd1aa13faf381ab3a260bf5d6))
+* fill the launcher icon's corners in square launcher shapes ([#1027](https://github.com/yschimke/meshcore-mobile/issues/1027)) ([0cbc5bb](https://github.com/yschimke/meshcore-mobile/commit/0cbc5bb320ff5ac7dc420914585d0fc2dab09708))
+
 ## [0.1.18](https://github.com/yschimke/meshcore-mobile/compare/v0.1.17...v0.1.18) (2026-12-27)
 
 No user-facing changes.
