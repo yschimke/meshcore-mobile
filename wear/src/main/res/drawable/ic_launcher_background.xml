@@ -9,11 +9,12 @@
         <path
             android:pathData="M0,0h108v108H0z"
             android:fillColor="#0D1B2A" />
-        <!-- Subtle radial glow from center -->
+        <!-- Blue over the whole canvas: a disc of it leaves dark corners in square shapes -->
         <path
-            android:pathData="M54,54m-40,0a40,40 0,1,1 80,0a40,40 0,1,1 -80,0"
+            android:pathData="M0,0h108v108H0z"
             android:fillColor="#0F3460"
             android:fillAlpha="0.5" />
+        <!-- Subtle radial glow from center -->
         <path
             android:pathData="M54,54m-24,0a24,24 0,1,1 48,0a24,24 0,1,1 -48,0"
             android:fillColor="#16697A"

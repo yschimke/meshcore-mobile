@@ -108,22 +108,6 @@
             android:fillColor="#489FB5" />
     </group>
 
-    <!-- Radio wave arcs emanating from the top node -->
-    <group>
-        <path
-            android:pathData="M48,22 A8,8 0,0,1 60,22"
-            android:strokeColor="#82DBD8"
-            android:strokeWidth="1.2"
-            android:strokeAlpha="0.5"
-            android:fillColor="@android:color/transparent" />
-        <path
-            android:pathData="M45,18 A12,12 0,0,1 63,18"
-            android:strokeColor="#82DBD8"
-            android:strokeWidth="1"
-            android:strokeAlpha="0.3"
-            android:fillColor="@android:color/transparent" />
-    </group>
-
     <!-- Central node: hexagonal shape for a techy/futuristic feel -->
     <path
         android:pathData="M54,46 L61.5,50 L61.5,58 L54,62 L46.5,58 L46.5,50 Z"
